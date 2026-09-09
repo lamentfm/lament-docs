@@ -1,0 +1,36 @@
+---
+title: "v1.4.1 - Path Guard Security Middleware & Manual Cache Purge Optimization"
+date: "2026-09-09"
+version: "v1.4.1"
+---
+
+# v1.4.1 - Path Guard Security Middleware & Manual Cache Purge Optimization
+
+> [!IMPORTANT]
+> **Security & Infrastructure Release**: Introducing `PathGuardMiddleware` to block malicious vulnerability scanners (WordPress, PHP, sensitive path queries) returning HTTP 400 Bad Request instead of false 200 OK responses, along with replacing continuous auto-polling sync with an instant manual Purge Cache control in Lament Admin to optimize Cloudflare Worker quota usage.
+
+---
+
+## 1. Path Guard Security Middleware (`lament-api`)
+
+Protected `lament-api` against automated bot scanning and illegal path probing:
+
+- **Path & Query Probing Protection**:
+  - Implemented `PathGuardMiddleware` (`path-guard.middleware.ts`) across both Node/bun entry points (`src/index.ts`) and Cloudflare Worker Edge entry points (`src/index-edge.ts`).
+  - Blocks requests targeting common CMS/framework exploits (`.php`, `wp-json`, `wp-admin`, `wp-login`, `phpmyadmin`, `.env`, `.git`, etc.) and suspicious query parameters (`rest_route`, `wp_`, `page=gravitysmtp`).
+  - Immediately rejects suspicious requests with HTTP `400 Bad Request` and structured error body `{ success: false, error: { code: "E_BLOCKED", message: "Invalid request path or parameters" } }` instead of proceeding to route handlers with `200 OK`.
+
+---
+
+## 2. Manual Cache Management & Auto-Poll Removal (`lament-api`, `lament-admin` & `lament`)
+
+Optimized sync operations and worker request overhead:
+
+- **Manual Purge Cache API (`POST /cache/purge`)**:
+  - Added secure `POST /cache/purge` endpoint restricted by `MasterOnly` authentication in `lament-api`.
+  - Clears in-memory LRU track/artist caches and automatically increments the database `catalog_version`.
+- **Admin Cache Purge Interface (`lament-admin`)**:
+  - Added dedicated **Cache Management** card inside Admin Settings page with real-time feedback toast notifications.
+- **Resource Optimization (`lament`)**:
+  - Removed client-side 30-second polling interval and continuous tab visibility/focus listeners from `sync.svelte.ts`.
+  - Reduced unnecessary background network traffic (saving ~1,500 background requests/day per active session) while maintaining catalog freshness on initial app launch and manual purge.
