@@ -5,7 +5,6 @@
 	import ThemeToggle from '$lib/components/layout/ThemeToggle.svelte';
 	import CommandPalette from '$lib/components/layout/CommandPalette.svelte';
 	import MobileNav from '$lib/components/layout/MobileNav.svelte';
-	import SystemStatus from '$lib/components/layout/SystemStatus.svelte';
 	import type { NavItem } from '$lib/types/nav';
 	// import { IconBrandGithub } from '@tabler/icons-svelte';
 	import { resolve } from '$app/paths';
@@ -83,7 +82,6 @@
 			<div class="mx-2 hidden h-5 w-px bg-surface-3 md:block"></div>
 
 			<ThemeToggle />
-			<SystemStatus />
 		</div>
 	</nav>
 </header>
