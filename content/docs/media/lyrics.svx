@@ -1,6 +1,6 @@
 ---
 title: Lyrics Architecture
-description: LRC timestamp parsing, Genius content sanitization, proportional timing fallback, and AI forced-alignment calibration.
+description: LRC timestamp parsing, LRCLIB re-sync, Genius content sanitization, proportional timing fallback, and AI forced-alignment calibration.
 section: Media
 order: 3
 ---
@@ -8,6 +8,26 @@ order: 3
 ## Lyric Storage & Schema
 
 Lyrics are stored in the database `lyrics` table supporting multiple variants per track (`original`, `romanized`, `translated`).
+
+---
+
+## Lyrics Sources & Re-Sync (`calibrate`)
+
+Since v1.5.0, **LRCLIB** (human-synced LRC) is the primary lyrics source and AI alignment is only a fallback.
+
+| Tool | Purpose |
+| --- | --- |
+| `lrclib_sync.py --title "X"` / `--track-id ID` | Replace one track's lyrics with the closest LRCLIB match |
+| `lrclib_sync.py --all [--dry-run] [--force]` | Batch re-sync; report in `out/report[_dry].txt` |
+| `lrclib_sync.py --restore <track_id>` | Roll back from `out/<track_id>.backup.lrc` |
+| `align_lyrics.py --title "X" [--dry-run] [--language en\|id]` | AI forced alignment for tracks LRCLIB lacks |
+
+**LRCLIB matching**: search by title (then title without parentheticals) + artist, keep candidates with `syncedLyrics` and a `duration`, choose the closest duration within **3 seconds**, tie-break on matching album name, then lowest LRCLIB id. Written lyrics are prefixed with `[re:LRCLIB #<id>]` so `--all` skips them on later runs (unless `--force`). The first backup of the old content is never overwritten.
+
+**AI fallback**: stable-ts with Whisper `turbo`, Demucs vocal isolation and `original_split=True` (keeps the original line breaks). Language is guessed from EN/ID stopwords when not given. Expect ~0.5s average drift and failure when the stored text is a different version of the song, which is why it is not the default.
+
+> [!TIP]
+> After a batch write, purge the cache from Lament Admin so clients fetch the new lyrics.
 
 ---
 
