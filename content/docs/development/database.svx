@@ -168,9 +168,12 @@ Maps tracks inside playlists with sequence order.
 
 ---
 
-### 11. `requests` (Song Ingestion Queue)
+### 11. `requests` (Legacy, unused)
 
-Stores track request queries submitted by listeners.
+> [!NOTE]
+> The song request feature was removed in v1.5.1 (no app, admin page or API route uses it). The empty table is kept in the database and can be dropped later.
+
+Previously stored track request queries submitted by listeners.
 
 | Column | Type | Constraints | Description |
 | --- | --- | --- | --- |
