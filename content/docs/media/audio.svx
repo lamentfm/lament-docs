@@ -20,7 +20,8 @@ To prevent quality degradation caused by double lossy encoding (such as re-encod
 
 1. **Direct Stream Extraction**: Raw stream chunks are saved directly into native containers (`.m4a` or `.webm`) without re-encoding flags.
 2. **No Forced MP3 Conversion**: Never pass `--extract-audio --audio-format mp3` to `yt-dlp`. Re-encoding lossy source audio cuts frequency response and creates audible artifacts.
-3. **HLS Packaging**: FFmpeg packages native Opus/AAC audio streams directly into MPEG-2 Transport Stream (`.ts`) segments without re-sampling audio data.
+3. **HLS Packaging**: FFmpeg stream-copies native AAC (`-c:a copy`) into MPEG-2 Transport Stream (`.ts`) segments without re-encoding. Only non-AAC sources are encoded (AAC 160k).
+4. **Studio Version Only (v1.5.0)**: Audio is taken from the YouTube Music *Songs* tab and accepted only if its duration is within ±3s of the reference metadata, then re-verified with `ffprobe` after download.
 
 ---
 
