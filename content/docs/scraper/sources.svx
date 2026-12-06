@@ -9,12 +9,14 @@ order: 2
 
 | Provider | Purpose | API Endpoint / Method | Credentials |
 | --- | --- | --- | --- |
-| **Spotify Web API** | Track, album, and artist metadata | `https://api.spotify.com/v1/search` | Client ID & Client Secret |
-| **iTunes Search API** | Track metadata fallback | `https://itunes.apple.com/search` | None (Public JSON) |
-| **Last.fm API** | High-resolution artist photography | `ws.audioscrobbler.com/2.0/?method=artist.getinfo` | API Key |
-| **Deezer API** | High-quality album cover artwork | `https://api.deezer.com/search` | None (Public JSON) |
-| **YouTube Music** | Raw audio stream extraction | `yt-dlp` stream extraction | Optional `cookies.txt` |
-| **Genius Lyrics** | Plain and synchronized lyrics | `genius-lyrics` client | Access Token |
+| **Deezer API** | Primary metadata: track, artists, album, year, duration, ISRC, cover XL, artist photo, genres | `api.deezer.com/search`, `/track/{id}`, `/album/{id}` | None (Public JSON) |
+| **YouTube Music** | Studio audio (native AAC `itag 140`) | `yt-dlp` on `music.youtube.com/search?q=...#songs` | Optional `cookies.txt` |
+| **LRCLIB** | Human-synced LRC lyrics (duration-checked) | `lrclib.net/api/search` | None |
+| **TheAudioDB** | Artist photo fallback when Deezer has none | AudioDB API | None |
+| **Last.fm API** | Album expansion (`album:Artist - Album` input) | `ws.audioscrobbler.com/2.0/?method=album.getinfo` | API Key |
+
+> [!NOTE]
+> Spotify Web API metadata is no longer used for new songs (v1.5.0). Existing catalog metadata was originally scraped from Spotify and is kept as-is.
 
 ---
 
@@ -22,8 +24,10 @@ order: 2
 
 The scraper matches metadata to audio streams by constructing targeted search queries:
 
-1. Query string: `<Artist Name> - <Track Title> Official Audio`
-2. Prefers YouTube Music streams over user-generated video uploads for higher bitrate consistency (`itag 251` Opus or `itag 140` AAC).
+1. Queries: `<Primary Artist> <Title>`, then `<Primary Artist> <Title> <Album>` (pulls the album cut when the top hits are an alternate version).
+2. Searches the YouTube Music **Songs** tab only (studio recordings, not music videos), top 3 results per query.
+3. Accepts the first candidate whose duration is within **±3 seconds** of the reference (Deezer duration for new songs, DB duration for re-scrapes); otherwise the track is rejected with the list of candidates seen.
+4. Downloads native AAC (`itag 140`, ~130 kbps) so HLS packaging can stream-copy without re-encoding.
 
 ---
 
