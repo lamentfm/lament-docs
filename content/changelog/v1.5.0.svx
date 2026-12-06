@@ -1,0 +1,88 @@
+---
+title: "v1.5.0 - Studio Audio Re-Scrape, Deezer Metadata Pipeline, LRCLIB Lyrics Sync & Resilient Playback"
+date: "2026-12-06"
+version: "v1.5.0"
+---
+
+# v1.5.0 - Studio Audio Re-Scrape, Deezer Metadata Pipeline, LRCLIB Lyrics Sync & Resilient Playback
+
+> [!IMPORTANT]
+> **Major Release**: The whole catalog (~500 tracks) has been re-scraped with **duration-verified studio audio** from YouTube Music, packaged without re-encoding. New songs now go through a rebuilt scraper (Deezer metadata + YT Music studio audio, Spotify dropped). Lyrics are re-synced from human-timed LRCLIB data, and the web player recovers from network/media errors instead of stalling mid-song.
+
+---
+
+## 1. Rebuilt Scraper: Deezer Metadata + YT Music Studio Audio (`lament-scrapper`)
+
+The Spotify metadata API is no longer used (now paid). New tracks follow a single verified flow:
+
+```mermaid
+flowchart TD
+    Input["Artist - Title / Deezer playlist, album or track URL"] --> Deezer["1. Deezer public API: title, artists, album, year, duration, ISRC, cover XL, artist photo, genres"]
+    Deezer --> Search["2. YouTube Music 'Songs' search (top 3 per query)"]
+    Search --> Match{"|YT duration - Deezer duration| <= 3s?"}
+    Match -- No --> Album["Retry query with album name"]
+    Album --> Match
+    Match -- Yes --> Download["3. Download native AAC (itag 140)"]
+    Download --> Verify{"ffprobe file duration within 3s?"}
+    Verify -- No --> Reject["Reject track (no wrong version in catalog)"]
+    Verify -- Yes --> HLS["4. HLS stream copy + R2 upload + Turso insert"]
+```
+
+- **Deezer metadata (`src/sources/deezer.ts`)**: strict `artist:"" track:""` search, then loose search; prefers exact title + artist match. `/track/{id}` gives ISRC, contributors and release date; `/album/{id}` gives genres. Deezer playlist/album/track URLs (including short links) are expanded with pagination.
+- **Studio audio only**: the old `ytsearch` often returned music videos (e.g. *Sisa Rasa* MV 329s vs studio 254s). The YT Music *Songs* tab returns the studio recording; the duration check rejects MVs, live and alternate versions.
+- **Downloaded file is verified** with `ffprobe` before upload, because search metadata can lie.
+- **Removed title "bad pattern" filters**: duration matching makes them unnecessary.
+- **Windows fix**: `yt-dlp` runs with `PYTHONUTF8=1`, so non-ASCII titles no longer crash the cp1252 console.
+
+New command (flags work as bare words because PowerShell's npm swallows `--`):
+
+```bash
+npm run add "Hindia - Evaluasi" dry-run              # metadata + audio check only, nothing uploaded
+npm run add "Hindia - Evaluasi" "Tulus - Monokrom"   # add one or more songs
+npm run add "https://www.deezer.com/playlist/123"    # expand a Deezer playlist/album
+npm run add                                          # read songs.json
+npm run add start 25                                 # resume a songs.json run at item 25
+```
+
+---
+
+## 2. Audio-Only Catalog Re-Scrape (`lament-scrapper`)
+
+Existing tracks kept their curated Spotify-era metadata, images and IDs; **only the audio was replaced**.
+
+- **`npm run rescrape:audio <N> | all | dry-run | title "X" | track-id ID | force`**: reads tracks from the database, finds studio audio matching the stored duration (±3s), downloads, verifies and re-uploads HLS under the **same track ID**.
+- **Resumable batches**: a successful track is marked `tracks.source = 'ytmusic-rescrape'` and skipped next run, so `npm run rescrape:audio 250` can be repeated until the catalog is done (`force` re-processes).
+- **Report**: every track is appended to `rescrape_report.csv` (`replaced`, `same_source`, `no_match`, `bad_file`, `error`) with old/new YouTube links for spot checks. Console output separates each track with a `[n/total] Artist - Title` header.
+- **Helper scripts**: `npm run export:songs` (DB → `songs.json`) and `npm run match` (search-only Deezer + YT Music match report CSV).
+
+---
+
+## 3. Lossless HLS Packaging & Safe R2 Replacement (`lament-scrapper`)
+
+- **Stream copy**: when the source is AAC, FFmpeg segments with `-c:a copy` — no re-encode, no generation loss. Other codecs fall back to AAC 160k; trimmed audio uses AAC 128k.
+- **Safe replace order**: segments upload first, `playlist.m3u8` last, then old keys not in the new file set are deleted. A track is never left without playable audio if an upload fails halfway (previously old segments were deleted *before* uploading).
+
+---
+
+## 4. LRCLIB-First Lyrics Re-Sync (`calibrate`)
+
+AI alignment testing on *All Too Well (10 Minute Version)* showed the stored lyrics were the wrong (5-minute) text, and even with correct text AI timing averaged ~0.6s late. Human-synced LRCLIB lyrics are now the primary source:
+
+- **`lrclib_sync.py`**: searches `lrclib.net/api/search`, picks the candidate with synced lyrics closest in duration (max 3s), tie-break on album name then lowest id. Candidates without `syncedLyrics` or `duration` are skipped.
+- **Batch**: `--all [--dry-run] [--force]` writes `out/report[_dry].txt`; already-synced rows (`[re:LRCLIB #id]` tag) are skipped.
+- **Rollback**: original content is backed up to `out/<track_id>.backup.lrc` (never overwritten); `--restore <track_id>` puts it back.
+- **AI fallback (`align_lyrics.py`)**: upgraded to Whisper `turbo` + Demucs vocal isolation + `original_split=True`, with automatic EN/ID language guess, for tracks LRCLIB does not have.
+- **Scraper**: the LRCLIB match used when adding new songs is now rejected if more than 3s off.
+
+---
+
+## 5. Resilient Playback (`lament`)
+
+- **hls.js fatal error recovery**: segment loading retries up to 8 times with backoff (1–8s, 10s TTFB / 30s load timeout). Fatal network errors call `startLoad()`, fatal media errors call `recoverMediaError()`, up to 3 recoveries (reset after every successful fragment). Fixes songs stalling mid-playback on flaky connections.
+
+---
+
+## 6. UI Polish (`lament`)
+
+- **Global tooltip**: one `Tooltip.svelte` mounted in the layout shows the `aria-label` (or `data-tooltip`) of any button or link on hover-capable devices. `data-tooltip-side="right"` is used by the sidebar. Replaces the sidebar-only tooltip.
+- **Silent catalog refresh**: the "Katalog musik diperbarui" toast is removed; cache invalidation on catalog version change still runs in the background.
