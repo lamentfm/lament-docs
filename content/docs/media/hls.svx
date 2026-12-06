@@ -40,3 +40,33 @@ if (Hls.isSupported()) {
   hls.attachMedia(audioElement);
 }
 ```
+
+---
+
+## Playback Error Recovery
+
+The player (`player.svelte.ts`) configures hls.js to survive flaky connections instead of stalling mid-song:
+
+```typescript
+const retry = { maxNumRetry: 8, retryDelayMs: 1000, maxRetryDelayMs: 8000 };
+const hls = new Hls({
+  maxBufferLength: 30,
+  maxMaxBufferLength: 60,
+  enableWorker: true,
+  fragLoadPolicy: {
+    default: { maxTimeToFirstByteMs: 10000, maxLoadTimeMs: 30000, timeoutRetry: retry, errorRetry: retry }
+  }
+});
+```
+
+On a **fatal** error the player recovers up to 3 times (the counter resets after every successfully loaded fragment):
+
+- `NETWORK_ERROR` → `hls.startLoad()`
+- `MEDIA_ERROR` → `hls.recoverMediaError()`
+- Otherwise / limit reached → destroy the instance and stop playback.
+
+---
+
+## Segment Packaging
+
+`lament-scrapper` packages AAC sources with **stream copy** (`-c:a copy`), so segments carry the exact YouTube Music AAC bitstream. Non-AAC sources are encoded to AAC 160k; trimmed audio to AAC 128k. Replacing a track uploads new segments first, `playlist.m3u8` last, then deletes stale keys.
