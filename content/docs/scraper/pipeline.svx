@@ -9,12 +9,47 @@ order: 3
 
 When a new track or CSV batch is submitted for ingestion:
 
-1. **Query & Match**: Query Spotify, Last.fm, Deezer, and iTunes for official track name, album title, release year, genre tags, and artist details.
-2. **Audio Ripping**: Execute `yt-dlp` to extract the raw container (`.m4a` or `.webm`) directly into local temporary storage (`scratch/`).
-3. **HLS Packaging**: FFmpeg breaks the native audio stream into 10-second `.ts` segments and creates `playlist.m3u8`.
-4. **Artwork Generation**: `sharp` resizes album artwork into WebP variants (`_small.webp`, `_medium.webp`, `_large.webp`, `_original.webp`).
-5. **Asset Upload**: Upload HLS folder and WebP image files to Cloudflare R2 object storage under key `hls/<track_id>/`.
-6. **Database Insertion**: Write artist, album, track, and lyric rows to Turso LibSQL via single database transaction.
+1. **Metadata**: Query the Deezer public API for official title, artists, album, release year, duration, ISRC, cover art, artist photo and genres.
+2. **Studio Audio Match**: Search the YouTube Music *Songs* tab (top 3 results, then a second query with the album name) and pick the first result whose duration is within **±3s** of Deezer's. Music videos, live and alternate versions fail this check.
+3. **Audio Download & Verify**: Download native AAC (`itag 140`) with `yt-dlp`, then verify the file duration with `ffprobe`. A mismatch rejects the track.
+4. **HLS Packaging**: FFmpeg stream-copies (`-c:a copy`) AAC into 10-second `.ts` segments and creates `playlist.m3u8` (no re-encode).
+5. **Artwork Generation**: `sharp` resizes album artwork into WebP variants (`_small.webp`, `_medium.webp`, `_large.webp`, `_original.webp`).
+6. **Asset Upload**: Upload segments, then `playlist.m3u8` last, to Cloudflare R2 under `hls/<track_id>/`; stale segments are deleted only after the new set is uploaded.
+7. **Database Insertion**: Write artist, album, track, and lyric rows to Turso LibSQL via single database transaction.
+
+---
+
+## CLI Usage
+
+PowerShell's npm swallows `--`, so flags are written as bare words.
+
+```bash
+# Add new songs (Deezer metadata + YT Music studio audio)
+npm run add "Hindia - Evaluasi" dry-run              # check metadata + audio only, nothing uploaded
+npm run add "Hindia - Evaluasi" "Tulus - Monokrom"   # add one or more songs
+npm run add "https://www.deezer.com/playlist/123"    # expand a Deezer playlist / album / track
+npm run add                                          # read songs.json
+npm run add start 25                                 # resume a songs.json run at item 25
+
+# Replace audio of existing tracks (metadata, images, IDs untouched)
+npm run rescrape:audio 250                           # next 250 not-yet-done tracks
+npm run rescrape:audio all                           # everything not done yet
+npm run rescrape:audio dry-run                       # search only, writes rescrape_report.csv
+npm run rescrape:audio title "Sisa Rasa"             # one track (also: track-id <id>)
+npm run rescrape:audio all force                     # re-process tracks already done
+```
+
+### Audio Re-Scrape
+
+`rescrape:audio` reads tracks from the database and validates candidates against the **stored duration**, so curated metadata is kept. Each success sets `tracks.source = 'ytmusic-rescrape'` (the resume marker), replaces HLS under the same track ID, and appends a row to `rescrape_report.csv`:
+
+| Status | Meaning |
+| --- | --- |
+| `replaced` / `would_replace` | New studio audio uploaded (or would be, in dry-run) |
+| `same_source` | Existing audio is already the same YouTube video |
+| `no_match` | No studio audio within ±3s |
+| `bad_file` | Downloaded file duration did not match |
+| `no_duration` | Track has no duration in DB, cannot validate |
 
 ---
 
