@@ -21,3 +21,20 @@ order: 4
 
 - **Symptom**: Artist record created with null `image_url`.
 - **Solution**: Supply `LASTFM_API_KEY` in `.env` and execute `bun run refresh-image:artists`.
+
+### 4. `No studio audio within ±3s`
+
+- **Symptom**: Track rejected; the error lists the YouTube Music candidates and their duration difference.
+- **Cause**: Only music videos, live or alternate versions were found, or the reference duration is a different edit.
+- **Solution**: Check the candidates in the error / `rescrape_report.csv`. If a correct studio upload exists, pass it explicitly or retry later; do not loosen the ±3s window (wrong versions break lyrics sync).
+
+### 5. `npm warn Unknown cli config "--title"` (PowerShell)
+
+- **Symptom**: Flags are ignored and the script prints `Pick a target: ...`.
+- **Cause**: npm under PowerShell consumes `--` and everything after it.
+- **Solution**: Write flags as bare words: `npm run rescrape:audio title "Sisa Rasa"`, `npm run add "Artist - Title" dry-run`.
+
+### 6. `UnicodeEncodeError` / garbled titles from `yt-dlp` on Windows
+
+- **Cause**: `yt-dlp` writes cp1252 output on Windows consoles.
+- **Solution**: Already handled: the scraper runs `yt-dlp` with `PYTHONUTF8=1`. Update `yt-dlp` if it still occurs.
