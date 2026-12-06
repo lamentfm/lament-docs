@@ -1,0 +1,31 @@
+---
+title: "v1.5.1 - Song Request Feature Removed"
+date: "2026-12-06"
+version: "v1.5.1"
+---
+
+# v1.5.1 - Song Request Feature Removed
+
+> [!NOTE]
+> **Minor Release**: The song request feature never received a single request, so it has been removed from every app. Fewer public write endpoints, a cleaner sidebar, and less code to maintain. New songs are added by the maintainer with `npm run add` in `lament-scrapper`.
+
+---
+
+## 1. Web App (`lament`)
+
+- Removed the **Requests** item from the desktop sidebar and the mobile **More** menu (the menu now only holds the theme toggle).
+- Removed the `/request` and `/request/new` pages, `RequestCard.svelte`, `NewRequestModal.svelte`, the `/api/requests` server proxy routes, and the request functions and `SongRequest` type from the API client.
+
+## 2. API (`lament-api`)
+
+- Removed `/requests` and `/api/requests` routes (`request.route.ts`, `request.controller.ts`). Calls to these paths now return `404`, so bots can no longer write to the database through a public form endpoint.
+- Root endpoint now reports version `1.5.1` and no longer lists `requests`.
+
+## 3. Admin (`lament-admin`)
+
+- Removed the **Requests** page and sidebar link.
+- Dashboard shows track, artist and album totals only (request stats and the "Recent Requests" table removed).
+
+## 4. Docs
+
+- Removed the **Requests** API reference page. The `requests` database table is marked as legacy; it is empty and kept for now.
