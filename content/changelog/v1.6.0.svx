@@ -1,0 +1,113 @@
+---
+title: "v1.6.0 - Lament Mobile v1.0.0, Read-Only Client Keys & Edge-Cached Catalog Version"
+date: "2026-12-16"
+version: "v1.6.0"
+---
+
+# v1.6.0 - Lament Mobile v1.0.0, Read-Only Client Keys & Edge-Cached Catalog Version
+
+> [!IMPORTANT]
+> **Major Release**: The first public build of the Android app (**Lament Mobile v1.0.0**) is out. To ship an API key inside an app safely, `lament-api` now splits access in two: `MASTER_KEY` keeps full access, while client API keys are **read only** (GET/HEAD). The web player gains a real shuffle mode, a hand-made queue and native HLS on phones.
+
+---
+
+## 1. Mobile App (`lament-mobile`) v1.0.0
+
+Download: [github.com/lamentfm/lament-mobile/releases/tag/v1.0.0](https://github.com/lamentfm/lament-mobile/releases/tag/v1.0.0)
+
+| File | For |
+|---|---|
+| `lament-v1.0.0-arm64-v8a.apk` | Almost every 64-bit Android phone (recommended) |
+| `lament-v1.0.0-armeabi-v7a.apk` | Older 32-bit phones |
+| `lament-v1.0.0-x86_64.apk` | Emulators and x86 devices |
+| `lament-v1.0.0-universal.apk` | Any device, largest download |
+| `SHA256SUMS.txt` | Checksums to verify the downloads |
+
+### What is in the app
+
+- **Home**: resume banner, quick picks and *Trending minggu ini*.
+- **Browse**: pinned search field with *Semua / Lagu / Artis / Album* chips, *Langsung ke reff* cards (the most repeated lyric line of a song; tapping one plays the song from that line), artist and album shelves, and *Acak untukmu*.
+- **Search**: instant local results while typing, plus `/search` for lyric matches and fuzzy artist names, with a visible loading row while the API answers.
+- **Player**: one scroll in three stages, synced lyric card, full-screen lyrics, shuffle, repeat, and *add similar songs to queue* (`/tracks/:id/recommendations`).
+- **Cover colors**: the player, album pages and artist pages take the dominant cover color (greys and whites are ignored, so a blue cover on white gives a blue page). Other screens keep the terracotta accent.
+- **Library**: sort by newest, title, artist and most played (play counts are stored on the device).
+- **Share**: native Android share sheet with the title and the artist link on the web.
+- **Settings**: light, dark or system theme, cover or vinyl player style, lyric size, autoplay similar songs, data saver.
+- **Offline**: the saved catalog and every lyric opened before stay available. A banner shows when the Lament server cannot be reached, with a *Coba lagi* button.
+
+### How it talks to the backend
+
+```mermaid
+flowchart TD
+    Open["App opens"] --> Saved["Show saved catalog immediately"]
+    Saved --> Due{"Last check older than 30 min?"}
+    Due -- No --> Done["0 requests"]
+    Due -- Yes --> Version["GET /sync/version (edge cached 30 s)"]
+    Version --> Same{"Same version as saved?"}
+    Same -- Yes --> Done2["1 small request"]
+    Same -- No --> Full["GET /tracks pages in parallel, save, show"]
+```
+
+- Calls `lament-api` directly with `x-api-key`, never through the web proxy.
+- The key is set at build time (`--dart-define-from-file=config.json`, git-ignored). Anything inside an APK can be extracted, so the app uses a revocable **client key**, never `MASTER_KEY`.
+- Only GET requests go out: `lament-api`, the Lament CDN (audio and covers) and Google Fonts. No webhooks, no usage tracking, no accounts.
+- Covers are cached on the device (up to 3,000 files, kept for a year) and shown with a shimmer while loading. Lyrics are cached forever once downloaded.
+
+### Known limits
+
+- No media controls in the notification or lock screen yet (needs `audio_service`).
+- Android only. The iOS build has not been made or tested.
+- The APK is signed with the Flutter debug key, so it cannot go to the Play Store yet.
+
+---
+
+## 2. API (`lament-api`)
+
+### Read-only client keys
+
+| Key | Access | How it is checked |
+|---|---|---|
+| `MASTER_KEY` | Everything, including writes | Constant-time compare with the `MASTER_KEY` secret |
+| Client API key | `GET` and `HEAD` only | SHA-256 of the key looked up in `clients` and `api_keys` (`is_active = 1`) |
+
+- A write request (`POST`, `PUT`, `PATCH`, `DELETE`) with a client key now returns `403` with `{"error": "E_FORBIDDEN"}`. A missing or unknown key returns `401` with `{"error": "E_AUTH"}`.
+- Creating a client in the admin **Clients** page is the approval step. Setting it inactive revokes the key immediately.
+- Any of `x-api-key`, `X-Master-Key` or `Authorization: Bearer <key>` can carry either kind of key.
+- The local Node server (`npm run dev`) now uses the same middleware as the edge worker, so local testing matches production.
+
+### Edge-cached catalog version
+
+`GET /sync/version` is now kept in the Cloudflare Cache API for 30 seconds (`s-maxage=30`) per edge location. Turso is asked about twice a minute per location instead of on every app open (a direct Turso read took 0.8 to 6 s). New songs still show up in clients within 30 seconds, and responses to clients stay `no-store`.
+
+### Other
+
+- Edge routes reformatted; the root endpoint reports version `1.6.0`.
+
+---
+
+## 3. Web App (`lament`)
+
+- **Shuffle mode**: a shuffle toggle on album, playlist and *All tracks* pages and in the media header. Shuffle uses an unbiased Fisher-Yates pass, then spreads out tracks by the same artist so they do not play back to back. Turning shuffle off restores the original order.
+- **Hand queue**: *Play next* and *Add to queue* tracks play before the rest of the album or playlist resumes.
+- **Native HLS on phones**: iOS Safari and Android Chrome play HLS natively, so switching tracks on a locked screen no longer depends on page JavaScript. Desktop keeps `hls.js`.
+- **Mobile now playing sheet** with the queue and a repeat button that cycles off, all and one.
+- **Track context menu** on right click (desktop), long press (Android) and the more button (iOS).
+- The browser context menu is blocked everywhere except text fields, and the iOS long-press *Save image* sheet is disabled.
+- Long lyric lines shrink instead of wrapping into four rows; the mobile lyric background uses a small blurred cover.
+- Search results are cached per query and aborted requests are ignored.
+- Every artist in the now playing info is a link.
+- Fix: tooltips no longer throw `state_unsafe_mutation` when a menu or modal closes.
+
+---
+
+## 4. Scraper (`lament-scrapper`)
+
+- `npm run rescrape:audio track-id <ID> url "<YouTube Music URL>"` forces an exact video for one track, skipping the search and the 3 second duration check. Useful for songs that have same-length versions in other languages. The track duration in the database is updated to the new audio.
+
+---
+
+## 5. Lyric Alignment (`calibrate`)
+
+- `align_lyrics.py` strips existing LRC timestamps before alignment and downloads audio through the signed `/stream` API.
+- `batch_align.py` loads the alignment model once per batch instead of once per track.
+- `lrclib_sync.py` is now in the repository. Its backups in `out/` are git-ignored, because the repository is public and the backups contain song lyrics.
