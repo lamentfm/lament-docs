@@ -43,12 +43,15 @@ The backend worker script and CLI tool responsible for catalog population and me
 
 ## 4. Mobile Client (`lament-mobile`)
 
-Native mobile application for iOS and Android built with **Flutter** and **Dart**.
+Mobile application built with **Flutter** and **Dart**. Android is released (v1.0.0, APKs on [GitHub Releases](https://github.com/lamentfm/lament-mobile/releases)); iOS has not been built yet.
 
 ### Key Features
-* **Native Audio Service**: Interfaces with OS background audio controllers (iOS MPNowPlayingInfoCenter / Android MediaSession).
-* **Direct API Consumption**: Sends `x-api-key` headers for authorized catalog browsing.
-* **Offline Caching**: Caches cover artwork and LRC lyric files locally for smooth offline viewing.
+* **Direct API Consumption**: Calls `lament-api` directly with a read-only client key set at build time (`--dart-define-from-file=config.json`). Only GET requests, no webhooks.
+* **Spotify-style Sync**: Shows the saved catalog at once, checks `/sync/version` at most every 30 minutes, and downloads the full track list only when the version changes.
+* **Offline Caching**: Covers (up to 3,000 files), the catalog and every opened lyric are stored on the device. A banner shows when the server cannot be reached.
+* **Lyric-first Browse**: *Langsung ke reff* cards play a song from its most repeated lyric line; search also matches lyrics through `/search`.
+* **Cover-tinted Pages**: The player, album and artist pages take the dominant cover color.
+* **Audio**: `just_audio` with next-track preloading. Notification and lock screen controls (`audio_service`) are not added yet.
 
 ---
 
