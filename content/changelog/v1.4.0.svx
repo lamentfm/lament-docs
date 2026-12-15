@@ -18,8 +18,8 @@ Re-architected the search backend to support high-performance full-text search a
 - **SQLite FTS5 Virtual Table (`lyrics_fts`)**:
   - Created dedicated virtual table `CREATE VIRTUAL TABLE lyrics_fts USING fts5(track_id UNINDEXED, content)`.
   - Built an inverted index across all 463 song lyrics in the Turso database.
-  - Replaced $O(N)$ sequential full-table scans (`LIKE %query%` which took 1.5s–2.3s) with $O(\log K)$ B-Tree token lookups via `lyrics_fts MATCH ?`.
-  - Database search latency dropped from **>2000ms down to ~15ms – 100ms**.
+  - Replaced $O(N)$ sequential full-table scans (`LIKE %query%` which took 1.5s-2.3s) with $O(\log K)$ B-Tree token lookups via `lyrics_fts MATCH ?`.
+  - Database search latency dropped from **>2000ms down to ~15ms - 100ms**.
 - **Automated Database Triggers**:
   - Created `lyrics_ai` (AFTER INSERT), `lyrics_au` (AFTER UPDATE), and `lyrics_ad` (AFTER DELETE) triggers directly inside Turso DB. Any new song scraped or lyrics updated automatically sync to `lyrics_fts` without manual scripts.
 - **Single-Shot Batch Roundtrip (`db.batch([...], 'read')`)**:
