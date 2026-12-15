@@ -39,7 +39,7 @@ flowchart TD
 
 Unlike traditional relational queries that perform expensive $O(N)$ sequential scans (`LIKE %q%`), Lament indexes all song lyrics inside an inverted index using SQLite **FTS5**:
 
-- **FTS5 Inverted Index**: Lyrics are pre-tokenized into word dictionaries. When a user forgets the track title and searches a snippet of lyrics (e.g. `"terlanjur mencinta"`), the query matches via `lyrics_fts MATCH ?` in **~15ms – 100ms** (down from 2.3s+).
+- **FTS5 Inverted Index**: Lyrics are pre-tokenized into word dictionaries. When a user forgets the track title and searches a snippet of lyrics (e.g. `"terlanjur mencinta"`), the query matches via `lyrics_fts MATCH ?` in **~15ms - 100ms** (down from 2.3s+).
 - **Automated Triggers**: Any lyrics scraped or updated are instantly synced to `lyrics_fts` via database triggers (`lyrics_ai`, `lyrics_au`, `lyrics_ad`).
 - **Single-Shot Batch Roundtrip**: Tracks, albums, and artists are requested together using `db.batch([...], 'read')`, reducing 4 sequential HTTP network hops to just **1 single connection**.
 
