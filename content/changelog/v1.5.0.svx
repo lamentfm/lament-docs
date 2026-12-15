@@ -59,7 +59,7 @@ Existing tracks kept their curated Spotify-era metadata, images and IDs; **only 
 
 ## 3. Lossless HLS Packaging & Safe R2 Replacement (`lament-scrapper`)
 
-- **Stream copy**: when the source is AAC, FFmpeg segments with `-c:a copy` — no re-encode, no generation loss. Other codecs fall back to AAC 160k; trimmed audio uses AAC 128k.
+- **Stream copy**: when the source is AAC, FFmpeg segments with `-c:a copy` - no re-encode, no generation loss. Other codecs fall back to AAC 160k; trimmed audio uses AAC 128k.
 - **Safe replace order**: segments upload first, `playlist.m3u8` last, then old keys not in the new file set are deleted. A track is never left without playable audio if an upload fails halfway (previously old segments were deleted *before* uploading).
 
 ---
@@ -78,7 +78,7 @@ AI alignment testing on *All Too Well (10 Minute Version)* showed the stored lyr
 
 ## 5. Resilient Playback (`lament`)
 
-- **hls.js fatal error recovery**: segment loading retries up to 8 times with backoff (1–8s, 10s TTFB / 30s load timeout). Fatal network errors call `startLoad()`, fatal media errors call `recoverMediaError()`, up to 3 recoveries (reset after every successful fragment). Fixes songs stalling mid-playback on flaky connections.
+- **hls.js fatal error recovery**: segment loading retries up to 8 times with backoff (1-8s, 10s TTFB / 30s load timeout). Fatal network errors call `startLoad()`, fatal media errors call `recoverMediaError()`, up to 3 recoveries (reset after every successful fragment). Fixes songs stalling mid-playback on flaky connections.
 
 ---
 
