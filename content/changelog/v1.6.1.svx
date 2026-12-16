@@ -1,26 +1,26 @@
 ---
-title: "v1.6.1 - Lament Mobile v1.0.1 & Mobile-Friendly Docs"
+title: "v1.6.1 - Lament Android v1.0.0 Rebuilt & Mobile-Friendly Docs"
 date: "2026-12-16"
 version: "v1.6.1"
 ---
 
-# v1.6.1 - Lament Mobile v1.0.1 & Mobile-Friendly Docs
+# v1.6.1 - Lament Android v1.0.0 Rebuilt & Mobile-Friendly Docs
 
 > [!NOTE]
-> **Patch Release**: Lament Mobile v1.0.0 could not load the track list on a fresh install, so songs would not play. v1.0.1 fixes it. Everyone on v1.0.0 should update. The docs site also works properly on phones now.
+> **Patch Release**: The first Android build could not load the track list on a fresh install, so songs would not play. That release was removed and **Lament Android v1.0.0** was published again from a fixed build (build 3). Anyone who installed the earlier APK should install the new one. The docs site also works properly on phones now.
 
 ---
 
-## 1. Mobile App (`lament-mobile`) v1.0.1
+## 1. Mobile App (`lament-mobile`) v1.0.0, build 3
 
-Download: [github.com/lamentfm/lament-mobile/releases/tag/v1.0.1](https://github.com/lamentfm/lament-mobile/releases/tag/v1.0.1)
+Download: [github.com/lamentfm/lament-mobile/releases/tag/v1.0.0](https://github.com/lamentfm/lament-mobile/releases/tag/v1.0.0)
 
 - **Fix**: on a fresh install, and whenever the catalog version changed, downloading the full track list failed with `object is unsendable`. The closure sent to `Isolate.run` shared its context with a pending `Future` and the API service, which cannot cross isolates. The app then fell back to its demo data, which has no covers and no audio. The encoding now runs in a static helper that only carries the track list.
 - Playback failures now show a message with the reason and a *Coba lagi* button instead of failing silently.
 - The launcher icon is just the "L" on a transparent background.
 - The opening animation plays in full on every launch and runs slower (3.4 s), so it no longer disappears abruptly.
 
-Install it over v1.0.0; saved data on the phone is kept.
+It installs over the earlier build; saved data on the phone is kept.
 
 ---
 
