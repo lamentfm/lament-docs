@@ -1,0 +1,29 @@
+---
+title: "v1.6.2 - Lament Android v1.1.0 & Artist Photos"
+date: "2026-12-16"
+version: "v1.6.2"
+---
+
+# v1.6.2 - Lament Android v1.1.0 & Artist Photos
+
+> [!NOTE]
+> **Minor Release**: Lament Android v1.1.0 adds media controls in the notification shade and shows real artist photos. It installs over v1.0.0 without uninstalling; saved data on the phone is kept.
+
+---
+
+## 1. Mobile App (`lament-mobile`) v1.1.0
+
+Download: [github.com/lamentfm/lament-mobile/releases/tag/v1.1.0](https://github.com/lamentfm/lament-mobile/releases/tag/v1.1.0)
+
+- **Media controls**: title, artist, cover and progress appear in the notification shade and the system media controls, with previous, play/pause and next buttons.
+- **Artist photos**: search results, the Artis shelf, the Library artist list and artist pages show the artist's own photo instead of a track cover.
+- **Compact lyric card**: the player shows the current lyric line (up to two lines) with "- Lihat semua" at the bottom right.
+- **Search**: the Batal button is replaced by an X icon that clears the query.
+- **Fixes**: tapping the mini player always opens the player, and Back always closes it.
+
+---
+
+## 2. Catalog
+
+- Artists that had no photo, or a broken one, now have a proper photo.
+- The scraper no longer accepts empty placeholder pictures as artist photos.
