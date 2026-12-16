@@ -48,7 +48,7 @@
 <!-- Trigger button -->
 <button
 	onclick={() => (open = true)}
-	class="flex items-center gap-2 rounded-sm border border-surface-2 bg-surface-1 py-1.5 pr-2 pl-4 text-sm text-text-muted transition-colors hover:border-surface-3 hover:text-text-secondary"
+	class="flex items-center gap-2 rounded-sm border border-surface-2 bg-surface-1 px-2 py-1.5 sm:pl-4 text-sm text-text-muted transition-colors hover:border-surface-3 hover:text-text-secondary"
 	aria-label="Search documentation"
 >
 	<Search size={14} />
