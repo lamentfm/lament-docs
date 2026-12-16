@@ -24,7 +24,7 @@ Returns the active `catalog_version` timestamp from the database. Client applica
 
 ## Edge Cache (since v1.6.0)
 
-The worker keeps the version in the Cloudflare Cache API for 30 seconds (`s-maxage=30`) per edge location, so Turso is read about twice a minute per location instead of on every request (a direct Turso read takes 0.8 to 6 s). A new catalog version reaches clients within 30 seconds. Responses to clients still send `Cache-Control: no-store`.
+The version is cached briefly at the edge, so this endpoint answers quickly. A new catalog version reaches clients within about 30 seconds.
 
 ---
 
@@ -53,7 +53,3 @@ In the SvelteKit frontend (`lament`), the `sync.svelte.ts` store polls this endp
 1. Invalidate SvelteKit page data via `invalidateAll()`.
 2. Clear in-memory track cache and `persistentCache`.
 3. Display a subtle UI toast: *"Katalog musik diperbarui"*.
-
-## Mobile Integration Pattern
-
-The Flutter app (`lament-mobile`) saves the catalog on the device and checks this endpoint at most every 30 minutes (or on pull to refresh). The full `/tracks` list is downloaded again only when `version` changes, so opening the app usually costs zero requests.
