@@ -15,7 +15,7 @@ version: "v1.6.1"
 
 Download: [github.com/lamentfm/lament-mobile/releases/tag/v1.0.0](https://github.com/lamentfm/lament-mobile/releases/tag/v1.0.0)
 
-- **Fix**: on a fresh install, and whenever the catalog version changed, downloading the full track list failed with `object is unsendable`. The closure sent to `Isolate.run` shared its context with a pending `Future` and the API service, which cannot cross isolates. The app then fell back to its demo data, which has no covers and no audio. The encoding now runs in a static helper that only carries the track list.
+- **Fix**: the track list now loads on a fresh install and whenever new songs are added, so songs play again.
 - Playback failures now show a message with the reason and a *Coba lagi* button instead of failing silently.
 - The launcher icon is just the "L" on a transparent background.
 - The opening animation plays in full on every launch and runs slower (3.4 s), so it no longer disappears abruptly.
