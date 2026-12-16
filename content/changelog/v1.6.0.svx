@@ -7,7 +7,7 @@ version: "v1.6.0"
 # v1.6.0 - Lament Mobile v1.0.0, Read-Only Client Keys & Edge-Cached Catalog Version
 
 > [!IMPORTANT]
-> **Major Release**: The first public build of the Android app (**Lament Mobile v1.0.0**) is out. To ship an API key inside an app safely, `lament-api` now splits access in two: `MASTER_KEY` keeps full access, while client API keys are **read only** (GET/HEAD). The web player gains a real shuffle mode, a hand-made queue and native HLS on phones.
+> **Major Release**: The first public build of the Android app (**Lament Mobile v1.0.0**) is out. Client API keys are now **read only**. The web player gains a real shuffle mode, a hand-made queue and native HLS on phones.
 
 ---
 
@@ -27,37 +27,20 @@ Download: [github.com/lamentfm/lament-mobile/releases/tag/v1.0.0](https://github
 
 - **Home**: resume banner, quick picks and *Trending minggu ini*.
 - **Browse**: pinned search field with *Semua / Lagu / Artis / Album* chips, *Langsung ke reff* cards (the most repeated lyric line of a song; tapping one plays the song from that line), artist and album shelves, and *Acak untukmu*.
-- **Search**: instant local results while typing, plus `/search` for lyric matches and fuzzy artist names, with a visible loading row while the API answers.
-- **Player**: one scroll in three stages, synced lyric card, full-screen lyrics, shuffle, repeat, and *add similar songs to queue* (`/tracks/:id/recommendations`).
+- **Search**: instant results while typing, including lyric snippets and close spellings of artist names.
+- **Player**: one scroll in three stages, synced lyric card, full-screen lyrics, shuffle, repeat, and *add similar songs to queue*.
 - **Cover colors**: the player, album pages and artist pages take the dominant cover color (greys and whites are ignored, so a blue cover on white gives a blue page). Other screens keep the terracotta accent.
 - **Library**: sort by newest, title, artist and most played (play counts are stored on the device).
 - **Share**: native Android share sheet with the title and the artist link on the web.
 - **Settings**: light, dark or system theme, cover or vinyl player style, lyric size, autoplay similar songs, data saver.
 - **Offline**: the saved catalog and every lyric opened before stay available. A banner shows when the Lament server cannot be reached, with a *Coba lagi* button.
 
-### How it talks to the backend
-
-```mermaid
-flowchart TD
-    Open["App opens"] --> Saved["Show saved catalog immediately"]
-    Saved --> Due{"Last check older than 30 min?"}
-    Due -- No --> Done["0 requests"]
-    Due -- Yes --> Version["GET /sync/version (edge cached 30 s)"]
-    Version --> Same{"Same version as saved?"}
-    Same -- Yes --> Done2["1 small request"]
-    Same -- No --> Full["GET /tracks pages in parallel, save, show"]
-```
-
-- Calls `lament-api` directly with `x-api-key`, never through the web proxy.
-- The key is set at build time (`--dart-define-from-file=config.json`, git-ignored). Anything inside an APK can be extracted, so the app uses a revocable **client key**, never `MASTER_KEY`.
-- Only GET requests go out: `lament-api`, the Lament CDN (audio and covers) and Google Fonts. No webhooks, no usage tracking, no accounts.
-- Covers are cached on the device (up to 3,000 files, kept for a year) and shown with a shimmer while loading. Lyrics are cached forever once downloaded.
+- Covers and opened lyrics are kept on the device, so the app opens fast and stays usable offline.
 
 ### Known limits
 
-- No media controls in the notification or lock screen yet (needs `audio_service`).
-- Android only. The iOS build has not been made or tested.
-- The APK is signed with the Flutter debug key, so it cannot go to the Play Store yet.
+- No media controls in the notification or lock screen yet.
+- Android only. The iOS build has not been made yet.
 
 ---
 
@@ -65,19 +48,13 @@ flowchart TD
 
 ### Read-only client keys
 
-| Key | Access | How it is checked |
-|---|---|---|
-| `MASTER_KEY` | Everything, including writes | Constant-time compare with the `MASTER_KEY` secret |
-| Client API key | `GET` and `HEAD` only | SHA-256 of the key looked up in `clients` and `api_keys` (`is_active = 1`) |
+- Client API keys can now only read the catalog. Catalog changes need admin access.
+- Keys are issued and revoked from the admin **Clients** page.
+- The local dev server now runs the same access checks as production.
 
-- A write request (`POST`, `PUT`, `PATCH`, `DELETE`) with a client key now returns `403` with `{"error": "E_FORBIDDEN"}`. A missing or unknown key returns `401` with `{"error": "E_AUTH"}`.
-- Creating a client in the admin **Clients** page is the approval step. Setting it inactive revokes the key immediately.
-- Any of `x-api-key`, `X-Master-Key` or `Authorization: Bearer <key>` can carry either kind of key.
-- The local Node server (`npm run dev`) now uses the same middleware as the edge worker, so local testing matches production.
+### Faster catalog version check
 
-### Edge-cached catalog version
-
-`GET /sync/version` is now kept in the Cloudflare Cache API for 30 seconds (`s-maxage=30`) per edge location. Turso is asked about twice a minute per location instead of on every app open (a direct Turso read took 0.8 to 6 s). New songs still show up in clients within 30 seconds, and responses to clients stay `no-store`.
+`GET /sync/version` is now cached briefly at the edge, so apps check for new songs faster. New songs still show up within about 30 seconds.
 
 ### Other
 
