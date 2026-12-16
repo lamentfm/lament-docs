@@ -23,7 +23,7 @@
 	{/if}
 </svelte:head>
 
-<div class="api-container relative mx-auto flex w-full max-w-360 flex-col items-start md:flex-row">
+<div class="api-container relative mx-auto flex w-full max-w-360 flex-col md:flex-row md:items-start">
 	<!-- Sidebar -->
 	<aside
 		class="api-sidebar sticky top-16 hidden h-[calc(100vh-4rem)] w-64 shrink-0 overflow-y-auto border-r border-surface-2 md:block"
