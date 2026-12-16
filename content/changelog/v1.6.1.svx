@@ -13,7 +13,7 @@ version: "v1.6.1"
 
 ## 1. Mobile App (`lament-mobile`) v1.0.0, build 3
 
-Download: [github.com/lamentfm/lament-mobile/releases/tag/v1.0.0](https://github.com/lamentfm/lament-mobile/releases/tag/v1.0.0)
+Superseded by v1.1.0, see [GitHub Releases](https://github.com/lamentfm/lament-mobile/releases).
 
 - **Fix**: the track list now loads on a fresh install and whenever new songs are added, so songs play again.
 - Playback failures now show a message with the reason and a *Coba lagi* button instead of failing silently.
