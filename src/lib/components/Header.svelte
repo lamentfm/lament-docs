@@ -60,7 +60,9 @@
 		</div>
 
 		<!-- Center: Search -->
-		<div class="absolute left-1/2 hidden -translate-x-1/2 items-center justify-center px-4 md:flex">
+		<div
+			class="ml-auto flex items-center justify-center md:absolute md:left-1/2 md:ml-0 md:-translate-x-1/2 md:px-4"
+		>
 			<CommandPalette />
 		</div>
 
