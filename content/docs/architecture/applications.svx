@@ -43,7 +43,7 @@ The backend worker script and CLI tool responsible for catalog population and me
 
 ## 4. Mobile Client (`lament-mobile`)
 
-Mobile application built with **Flutter** and **Dart**. Android is released (v1.0.1, APKs on [GitHub Releases](https://github.com/lamentfm/lament-mobile/releases)); iOS has not been built yet.
+Mobile application built with **Flutter** and **Dart**. Android is released (v1.0.0, APKs on [GitHub Releases](https://github.com/lamentfm/lament-mobile/releases)); iOS has not been built yet.
 
 ### Key Features
 * **Direct API Consumption**: Calls `lament-api` directly with a read-only client key set at build time (`--dart-define-from-file=config.json`). Only GET requests, no webhooks.
