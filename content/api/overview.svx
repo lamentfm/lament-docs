@@ -1,16 +1,16 @@
 ---
 title: API Overview
-description: Architecture, Dual-Layer Authentication, and Standard Response Contracts for the Lament REST API.
+description: Base URL, authentication, and the response shapes shared by every Lament REST endpoint.
 section: Overview
 order: 0
 ---
 
 ## Closed-Source API Notice
 
-The **Lament REST API** (`lament-api`) is a proprietary, closed-source service deployed on Cloudflare Workers (Edge Runtime) backed by LibSQL / Turso DB and Cloudflare R2 storage.
+The **Lament REST API** (`lament-api`) is a proprietary, closed-source service on Cloudflare Workers, backed by Turso (LibSQL) and Cloudflare R2.
 
 > [!IMPORTANT]
-> The API endpoints are strictly protected and **not accessible to the public internet** without valid client or master credentials. Browsers do not hit the API directly; all web requests are proxied via the SvelteKit frontend server routes (`+server.ts`).
+> Every catalog endpoint needs a key. Web browsers never hold one: the SvelteKit frontend calls the API from its server routes. The mobile app uses its own read-only client key.
 
 ## Base URL
 
@@ -18,118 +18,118 @@ The **Lament REST API** (`lament-api`) is a proprietary, closed-source service d
 https://api.lament.rynds.my.id
 ```
 
-## Dual-Layer Authentication Model
+## Authentication
 
-Lament enforces a strict dual-layer authorization architecture. Passing `X-Master-Key` alone is **not sufficient** for standard client operations, and vice versa.
+There are two kinds of key. Both are sent the same way, through any one of these headers:
 
-### 1. Client Authorization (`x-api-key` / `Authorization: Bearer <key>`)
+- `x-api-key: <key>`
+- `Authorization: Bearer <key>`
+- `X-Master-Key: <key>`
 
-Required for consumer client applications (SvelteKit proxy, Flutter Mobile App) to browse music, search, fetch lyrics, and retrieve HLS playlists.
+### 1. Client key (read only)
 
-- **Header 1**: `x-api-key: <your_client_api_key>`
-- **Header 2**: `Authorization: Bearer <your_client_api_key>`
-
-Backend checks the SHA-256 hash of this key against the `clients` / `api_keys` database table.
-
-```bash
-curl -H "x-api-key: lmt_live_9f8a7b6c5d4e3f2a" \
-     https://api.lament.rynds.my.id/tracks
-```
-
-### 2. Master Authorization (`X-Master-Key`)
-
-Required exclusively for administrative operations, maintenance mode toggles, API key generation, image cache flushes, scraper ingestion, and global settings.
-
-- **Header**: `X-Master-Key: <your_master_secret>`
+Issued from the admin dashboard. The API stores only its SHA-256 hash and compares the hash of the key you send. A client key can only **read**: `GET` and `HEAD`. Any other method returns `403`.
 
 ```bash
-curl -H "X-Master-Key: your_super_secret_master_key" \
-     -X PUT https://api.lament.rynds.my.id/maintenance \
-     -H "Content-Type: application/json" \
-     -d '{"lament_api": true, "description": "Scheduled database migration"}'
+curl -H "x-api-key: <your_client_key>" \
+     https://api.lament.rynds.my.id/tracks?limit=5
 ```
+
+### 2. Master key (full access)
+
+Held only by Lament's own servers (web, admin, scraper). It can read and write everything, including the endpoints marked **Master Only** in this reference.
+
+```bash
+curl -X POST https://api.lament.rynds.my.id/cache/purge \
+     -H "X-Master-Key: <your_master_key>" \
+     -H "Content-Type: application/json"
+```
+
+### Public endpoints
+
+These need no key: `GET /`, `GET /health`, `GET /ping`, `GET /sync/version`.
 
 ---
 
-## Standard Response Contracts
+## Shared Response Shapes
 
-### Success List Response (Paginated)
+### Track object
+
+List endpoints (`/tracks`, `/tracks/trending`, `/tracks/random`, recommendations) return a plain JSON array of tracks. There is no pagination wrapper: page with `limit` and `offset`.
 
 ```json
 [
   {
-    "id": "trk_7f9a2b1c",
+    "id": "3f1c2a9e-7b4d-4c1e-9a2f-5d8e6b7c1a20",
     "title": "Jatuh Suka",
-    "slug": "jatuh-suka",
-    "artist_id": "art_3d8e1f",
-    "album_id": "alb_9c4b2a",
     "duration": 224,
-    "audio_url": "https://api.lament.rynds.my.id/stream/trk_7f9a2b1c/playlist.m3u8",
-    "album": {
-      "title": "Manusia"
-    },
+    "album_id": "9c4b2a10-1e2f-4a3b-8c5d-6e7f8a9b0c1d",
+    "play_count": 12,
     "artists": [
-      {
-        "id": "art_3d8e1f",
-        "name": "Tulus"
-      }
+      { "id": "a3d8e1f0-2b4c-4d6e-8f0a-1b2c3d4e5f60", "name": "Tulus" }
     ],
-    "images": {
-      "small": "https://cdn.lament.rynds.my.id/covers/trk_7f9a2b1c_small.webp",
-      "medium": "https://cdn.lament.rynds.my.id/covers/trk_7f9a2b1c_medium.webp",
-      "large": "https://cdn.lament.rynds.my.id/covers/trk_7f9a2b1c_large.webp",
-      "original": "https://cdn.lament.rynds.my.id/covers/trk_7f9a2b1c_original.webp"
-    }
+    "album": { "title": "Manusia" },
+    "audio_url": "https://cdn.lament.rynds.my.id/hls/3f1c2a9e-7b4d-4c1e-9a2f-5d8e6b7c1a20/playlist.m3u8?v=1766123456000",
+    "images": [
+      { "url": "https://cdn.lament.rynds.my.id/images/tracks/3f1c2a9e_large.webp?v=1766123456000", "width": 800, "height": 800 },
+      { "url": "https://cdn.lament.rynds.my.id/images/tracks/3f1c2a9e_medium.webp?v=1766123456000", "width": 400, "height": 400 },
+      { "url": "https://cdn.lament.rynds.my.id/images/tracks/3f1c2a9e_small.webp?v=1766123456000", "width": 150, "height": 150 },
+      { "url": "https://cdn.lament.rynds.my.id/images/tracks/3f1c2a9e.jpg?v=1766123456000" }
+    ],
+    "updated_at": "2026-12-19 07:30:56",
+    "created_at": "2022-03-03 00:00:00"
   }
 ]
 ```
 
-### Count Endpoint Response
+- `album` is left out when the track has no album.
+- `created_at` holds the release date, not the time the track was added.
+- `?v=` changes only when that track changes, so clients can cache covers and audio for a long time.
+
+### Images
+
+Every artist, album, track and category carries `images`: an array, largest first.
+
+| Entry | Size |
+| --- | --- |
+| `[0]` | 800 x 800 |
+| `[1]` | 400 x 400 |
+| `[2]` | 150 x 150 |
+| `[3]` | Original file, no size given |
+
+An image hosted outside the Lament CDN comes back as a single entry with only `url`. A missing image is an empty array.
+
+### Count response
 
 ```json
-{
-  "total": 1450
-}
+{ "total": 1450 }
 ```
 
-### Error Responses
+### Write response
 
-#### `401 Unauthorized`
-```json
-{
-  "error": "E_AUTH",
-  "message": "Invalid or missing API key"
-}
-```
-
-#### `404 Not Found`
-```json
-{
-  "error": "E_NOT_FOUND",
-  "message": "The requested resource could not be found"
-}
-```
-
-#### `503 Service Unavailable (Maintenance)`
-```json
-{
-  "maintenance": true,
-  "description": "Lament API is currently under maintenance for system upgrades.",
-  "updated_at": "2026-08-30T08:00:00Z"
-}
-```
+`PUT` and `DELETE` return `{ "s": 1 }`. `POST` that creates a row returns `201` with `{ "id": "<new id>" }`.
 
 ---
 
-## Status Codes
+## Errors
 
-| Code | Status | Description |
+Errors are JSON with a short code in `error`. Some also include `message`.
+
+| Status | Body | When |
 | --- | --- | --- |
-| `200` | OK | Success |
-| `201` | Created | Resource successfully created |
-| `304` | Not Modified | ETag matched; cached client response is valid |
-| `400` | Bad Request | Invalid query parameters or body payload |
-| `401` | Unauthorized | Missing or invalid `x-api-key` / `X-Master-Key` |
-| `404` | Not Found | Target ID or route does not exist |
-| `500` | Internal Error | Unhandled edge worker error |
-| `503` | Maintenance | API maintenance flag is active |
+| `400` | `{ "error": "..." }` | Missing or invalid body field |
+| `401` | `{ "error": "E_AUTH" }` | No key, or the key is unknown or disabled |
+| `401` | `{ "error": "Unauthorized: Master access required" }` | Master Only endpoint called without the master key |
+| `403` | `{ "error": "E_FORBIDDEN", "message": "..." }` | Client key used for `POST`, `PUT` or `DELETE` |
+| `404` | `{ "error": "E_NF" }` | Track id does not exist |
+| `404` | empty body | Route does not exist |
+| `413` | `{ "error": "E_SIZE" }` | Body larger than 5 MB |
+| `415` | `{ "error": "E_CT" }` | `POST`/`PUT` without `application/json` or `multipart/form-data` |
+| `500` | `{ "error": "E_DB", "message": "..." }` | Database error |
+
+> [!NOTE]
+> `GET /albums/:id` and `GET /artists/:id` answer `200` with `null` when the id does not exist.
+
+## Caching
+
+`GET` responses carry `Cache-Control: public, s-maxage=60, stale-while-revalidate=300`. Writes are `no-store`.
