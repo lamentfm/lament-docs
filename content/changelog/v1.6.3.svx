@@ -1,0 +1,31 @@
+---
+title: "v1.6.3 - Lament Android v1.1.1 & Album Matching"
+date: "2026-12-19"
+version: "v1.6.3"
+---
+
+# v1.6.3 - Lament Android v1.1.1 & Album Matching
+
+> [!NOTE]
+> **Patch Release**: Lament Android v1.1.1 remembers the last played song and uses less data. It installs over v1.1.0 without uninstalling; saved data on the phone is kept.
+
+---
+
+## 1. Mobile App (`lament-mobile`) v1.1.1
+
+Download: [github.com/lamentfm/lament-mobile/releases/tag/v1.1.1](https://github.com/lamentfm/lament-mobile/releases/tag/v1.1.1)
+
+- **Resume**: the Home banner shows the last played song, and Play continues from where it stopped, even after the app was closed.
+- **Fresh Home**: the picks under the banner are shuffled on every launch and Trending changes daily. A new install starts with a random song in the banner.
+- **Library order**: first added by default, with a "Terbaru ditambahkan" option.
+- **Less data**: opening the app no longer downloads audio before Play, and covers already shown are not downloaded again.
+- **Fixes**: long titles in the cards under the banner keep a right margin, and the song position is kept when the app closes while a song is loading.
+
+---
+
+## 2. Scraper
+
+- The requested artist always wins over covers with the same title by other artists.
+- Tracks go on their earliest studio album instead of a single or a compilation, and albums named like the track (for example "thank u, next") are kept.
+- Duplicate checks use title and artist together, so songs that share a title with another artist are no longer skipped.
+- New: songs that only exist on YouTube can be added with `"Artist - Title | <YouTube URL>"`, and `npm run repair:album` moves existing tracks to their studio album. See [Catalog Maintenance](/docs/scraper/maintenance).
