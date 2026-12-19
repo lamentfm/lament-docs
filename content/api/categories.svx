@@ -1,6 +1,6 @@
 ---
 title: Categories
-description: Music category and genre listing endpoints.
+description: Listing music categories and genres.
 section: Categories
 order: 10
 method: GET
@@ -13,25 +13,31 @@ endpoint: /categories
 GET /categories
 ```
 
+Returns every category in one array. Cached for 1 hour.
+
 ### Headers
 
-- `x-api-key`: `<your_client_api_key>` (or `Authorization: Bearer <key>`)
+- `x-api-key`: `<your_client_key>` (or `Authorization: Bearer <key>`)
 
 ### Response (`200 OK`)
 
 ```json
 [
   {
-    "id": "cat_indie",
-    "name": "Indie",
-    "slug": "indie",
-    "created_at": "2024-01-01T00:00:00Z"
-  },
-  {
-    "id": "cat_pop",
+    "id": "c1a2b3c4-d5e6-4f70-8a9b-0c1d2e3f4a5b",
     "name": "Pop",
     "slug": "pop",
-    "created_at": "2024-01-01T00:00:00Z"
+    "created_at": "2024-01-01 00:00:00",
+    "images": []
+  },
+  {
+    "id": "d2b3c4d5-e6f7-4a80-9b0c-1d2e3f4a5b6c",
+    "name": "Indie",
+    "slug": "indie",
+    "created_at": "2024-01-01 00:00:00",
+    "images": []
   }
 ]
 ```
+
+`images` is always an empty array for now: categories have no picture.
