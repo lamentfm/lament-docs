@@ -1,56 +1,53 @@
 ---
 title: Lyrics
-description: Synced and plain LRC lyric parsing and management endpoints.
+description: Fetching parsed lyrics for a track and managing lyric variants.
 section: Lyrics
 order: 5
 method: GET
 endpoint: /tracks/:id/lyrics
 ---
 
-## Get Lyrics by Track
+## Get Lyrics
 
 ```http
-GET /tracks/:id/lyrics?variant=synced
+GET /tracks/:id/lyrics?variant=original
 ```
 
-Returns parsed lines of synchronized LRC lyrics for timed audio playback in clients.
+`GET /lyrics/:id` is the same endpoint, where `:id` is also the **track** id.
+
+The stored LRC text is parsed into lines with start times. Plain lyrics without timestamps come back with `synced: false`. Cached for 24 hours.
 
 ### Query Parameters
 
 | Parameter | Type | Default | Options | Description |
 | --- | --- | --- | --- | --- |
-| `variant` | string | `original` | `original`, `synced`, `translated`, `romanized` | Variant of lyrics to fetch |
+| `variant` | string | `original` | `original`, `translated`, `romanized` | Lyric version. When the variant does not exist, `original` is returned. |
 
 ### Response (`200 OK`)
 
 ```json
 {
-  "variant": "synced",
+  "variant": "original",
   "synced": true,
   "lines": [
-    {
-      "time": 12.4,
-      "text": "Di suatu malam yang sunyi..."
-    },
-    {
-      "time": 16.8,
-      "text": "Kuteringat kata-katamu..."
-    },
-    {
-      "time": 22.1,
-      "text": "Yang selalu membuatku tersenyum..."
-    },
-    {
-      "time": 28.5,
-      "text": "Jatuh suka pada tatapan pertama..."
-    }
+    { "time": 12.4, "text": "first line" },
+    { "time": 16.8, "text": "second line" }
   ]
 }
 ```
 
+`variant` tells which version was actually returned.
+
+### Errors
+
+| Status | Body |
+| --- | --- |
+| `404` | `{ "error": "Track not found" }` |
+| `404` | `{ "error": "No lyrics found" }` |
+
 ---
 
-## Add Lyric Variant (Master Only)
+## Add or Replace Lyrics (Master Only)
 
 ```http
 POST /tracks/:id/lyrics
@@ -58,26 +55,51 @@ POST /tracks/:id/lyrics
 
 ### Headers
 
-- `X-Master-Key`: `<your_master_secret>`
+- `X-Master-Key`: `<your_master_key>`
 - `Content-Type`: `application/json`
 
 ### Request Body
 
+| Field | Required | Default | Description |
+| --- | --- | --- | --- |
+| `content` | yes | none | LRC text (`[mm:ss.xx] line`) or plain text |
+| `variant` | no | `original` | `original`, `translated` or `romanized` |
+| `language` | no | `en` | Language code |
+
 ```json
 {
+  "variant": "original",
   "language": "id",
-  "variant": "synced",
-  "content": "[00:12.40] Di suatu malam yang sunyi...\n[00:16.80] Kuteringat kata-katamu...\n[00:22.10] Yang selalu membuatku tersenyum...\n[00:28.50] Jatuh suka pada tatapan pertama..."
+  "content": "[00:12.40] first line\n[00:16.80] second line"
 }
 ```
 
-### Response (`201 Created`)
+### Response
+
+A new variant returns `201`:
 
 ```json
-{
-  "id": "lyr_9f8e7d",
-  "track_id": "trk_7f9a2b1c",
-  "variant": "synced",
-  "synced": true
-}
+{ "id": "lyr-uuid" }
+```
+
+When the track already has that variant, the text is replaced and `200` is returned:
+
+```json
+{ "id": "lyr-uuid", "message": "Updated" }
+```
+
+Missing `content` returns `400` with `{ "error": "Content is required" }`.
+
+---
+
+## Delete Lyrics (Master Only)
+
+```http
+DELETE /lyrics/:lyricId
+```
+
+`:lyricId` is the lyric id, not the track id.
+
+```json
+{ "success": true }
 ```
