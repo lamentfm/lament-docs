@@ -38,3 +38,12 @@ order: 4
 
 - **Cause**: `yt-dlp` writes cp1252 output on Windows consoles.
 - **Solution**: Already handled: the scraper runs `yt-dlp` with `PYTHONUTF8=1`. Update `yt-dlp` if it still occurs.
+
+### 7. `HTTP Error 403: Forbidden` when downloading audio
+
+- **Cause**: the bundled `yt-dlp` is too old for YouTube's current player. Cookies are not the problem: the same error appears without them.
+- **Solution**: update the binary, then run the command again:
+  ```bash
+  bin\yt-dlp.exe -U
+  ```
+  `yt-dlp` warns when it is older than 90 days; update it whenever that warning shows up.
