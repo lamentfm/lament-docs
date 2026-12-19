@@ -1,209 +1,157 @@
 ---
 title: Tracks
-description: Detailed specification for track retrieval, listing, recommendations, counting, and management endpoints.
+description: Track listing, details, trending, random picks, recommendations, play counts, and track management.
 section: Tracks
 order: 2
 method: GET
 endpoint: /tracks
 ---
 
+All list endpoints here return an array of [track objects](/api/overview). Only tracks with `status = 'ready'` are listed.
+
 ## List Tracks
 
 ```http
-GET /tracks?limit=20&offset=0&q=Jatuh%20Suka
+GET /tracks?limit=20&offset=0&sort=oldest
 ```
-
-Returns a paginated list of tracks. In general browsing mode (when no search query is specified), tracks are dynamically interleaved in a **3 Western : 2 Indonesian** ratio to reflect authentic catalog proportions and prevent Western tracks from being buried. Supports ETag validation (returns `304 Not Modified` when `If-None-Match` header matches).
 
 ### Headers
 
-- `x-api-key`: `<your_client_api_key>` (or `Authorization: Bearer <key>`)
+- `x-api-key`: `<your_client_key>` (or `Authorization: Bearer <key>`)
 
 ### Query Parameters
 
 | Parameter | Type | Default | Constraints | Description |
 | --- | --- | --- | --- | --- |
-| `limit` | integer | `100` | Min `1`, Max `100` | Max items per page |
-| `offset` | integer | `0` | Min `0` | Number of items to skip |
-| `q` | string | `null` | Optional | Case-insensitive title search query |
+| `limit` | integer | `100` | `1` to `100` | Items per page |
+| `offset` | integer | `0` | Min `0` | Items to skip |
+| `q` | string | none | Optional | Title contains this text (case-insensitive) |
+| `sort` | string | `balanced` | `balanced`, `newest`, `oldest`, `popular` | Order of the list |
 
-### Response (`200 OK`)
+### Sort Modes
 
-```json
-[
-  {
-    "id": "trk_7f9a2b1c",
-    "title": "Jatuh Suka",
-    "slug": "jatuh-suka",
-    "duration": 224,
-    "album_id": "alb_9c4b2a",
-    "album": {
-      "title": "Manusia"
-    },
-    "artists": [
-      {
-        "id": "art_3d8e1f",
-        "name": "Tulus"
-      }
-    ],
-    "audio_url": "https://api.lament.rynds.my.id/stream/trk_7f9a2b1c/playlist.m3u8",
-    "images": {
-      "small": "https://cdn.lament.rynds.my.id/covers/trk_7f9a2b1c_small.webp",
-      "medium": "https://cdn.lament.rynds.my.id/covers/trk_7f9a2b1c_medium.webp",
-      "large": "https://cdn.lament.rynds.my.id/covers/trk_7f9a2b1c_large.webp",
-      "original": "https://cdn.lament.rynds.my.id/covers/trk_7f9a2b1c_original.webp"
-    }
-  }
-]
-```
+| `sort` | Order |
+| --- | --- |
+| `balanced` | Newest release first, then mixed so every 5 tracks hold 3 Western and 2 Indonesian. Used when `q` is empty and `sort` is not given. |
+| `newest` | `created_at DESC` (release date) |
+| `oldest` | The order tracks were added to Lament, first added first |
+| `popular` | `play_count DESC`, then newest release |
+
+When `q` is given, `balanced` falls back to `newest`.
 
 ---
 
-## Get Track Details
+## Get Track
 
 ```http
 GET /tracks/:id
 ```
 
-Fetches complete metadata for a single track by ID.
+Returns one track object, the same shape as in the list. Cached for 1 hour and cleared when the track is edited.
 
-### Response (`200 OK`)
+### Response (`404 Not Found`)
 
 ```json
-{
-  "id": "trk_7f9a2b1c",
-  "title": "Jatuh Suka",
-  "slug": "jatuh-suka",
-  "duration": 224,
-  "bitrate": 160,
-  "format": "m4a",
-  "source": "youtube",
-  "provider_url": "https://music.youtube.com/watch?v=example_yt_id",
-  "original_id": "yt_example_yt_id",
-  "status": "ready",
-  "created_at": "2024-03-15T10:30:00Z",
-  "album": {
-    "id": "alb_9c4b2a",
-    "title": "Manusia",
-    "slug": "manusia",
-    "year": 2022
-  },
-  "artists": [
-    {
-      "id": "art_3d8e1f",
-      "name": "Tulus",
-      "slug": "tulus"
-    }
-  ],
-  "audio_url": "https://api.lament.rynds.my.id/stream/trk_7f9a2b1c/playlist.m3u8",
-  "images": {
-    "small": "https://cdn.lament.rynds.my.id/covers/trk_7f9a2b1c_small.webp",
-    "medium": "https://cdn.lament.rynds.my.id/covers/trk_7f9a2b1c_medium.webp",
-    "large": "https://cdn.lament.rynds.my.id/covers/trk_7f9a2b1c_large.webp",
-    "original": "https://cdn.lament.rynds.my.id/covers/trk_7f9a2b1c_original.webp"
-  }
-}
+{ "error": "E_NF" }
 ```
 
 ---
 
-## Get Track Recommendations Algorithm
+## Track Recommendations
 
 ```http
-GET /tracks/:id/recommendations?limit=20
+GET /tracks/:id/recommendations?limit=20&exclude=<id>,<id>
 ```
 
-Calculates context-aware recommended tracks matching the currently playing track using language-biased grouping, category similarity, and session queue exclusion.
+Tracks that fit after the given track.
 
 ```mermaid
 flowchart TD
-    Req["GET /tracks/:id/recommendations"] --> DetectLang["1. Classify Current Track (Indonesian vs Western)"]
-    DetectLang --> Bias["2. Apply 75% Primary Bias + 25% Diversity Split"]
-    Bias --> Score["3. Compute Relevance Score (Categories, Artist, Album, Play Count)"]
-    Score --> Exclude["4. Filter out ?exclude= queue session IDs"]
-    Exclude --> Sort["5. Order by score DESC -> RANDOM()"]
-    Sort --> ReturnRecs["6. Return 75% Matching Bias Recommendations"]
+    Req["GET /tracks/:id/recommendations"] --> Lang["1. Classify the current track: Indonesian or Western"]
+    Lang --> Score["2. Score every other ready track"]
+    Score --> Exclude["3. Drop the current track and the ?exclude= ids"]
+    Exclude --> Sort["4. Order by score DESC, then RANDOM()"]
+    Sort --> Mix["5. Mix 3 of the same language : 1 of the other"]
 ```
 
-### Recommendation Parameters
+### Score
 
-| Parameter | Type | Default | Constraints | Description |
-| --- | --- | --- | --- | --- |
-| `limit` | integer | `20` | Min `1`, Max `50` | Number of recommendations to return |
-| `exclude` | string | `null` | Optional | Comma-separated track IDs currently in user's player queue to avoid repetition |
-
----
-
-## Get Trending Tracks
-
-```http
-GET /tracks/trending?limit=20
-```
-
-Calculates actively trending tracks across the catalog by blending total play count with recency score:
-
-```sql
-ORDER BY (t.play_count * 2.0) + (CASE WHEN t.created_at >= datetime('now', '-30 days') THEN 20 ELSE 0 END) DESC
-```
+| Match | Points |
+| --- | --- |
+| Each shared category | `3` |
+| Shares an artist | `4` |
+| Same album | `2` |
+| Popularity | `play_count x 0.02`, max `2` |
 
 ### Parameters
 
 | Parameter | Type | Default | Constraints | Description |
 | --- | --- | --- | --- | --- |
-| `limit` | integer | `20` | Min `1`, Max `50` | Max trending tracks to return |
+| `limit` | integer | `20` | `1` to `50` | Number of tracks |
+| `exclude` | string | none | Optional | Comma-separated track ids already in the queue |
 
 ---
 
-## Get Most Played Tracks
+## Trending Tracks
+
+```http
+GET /tracks/trending?limit=20
+```
+
+Most played first (`play_count DESC`, then newest release), alternating one Western and one Indonesian track.
+
+| Parameter | Type | Default | Constraints |
+| --- | --- | --- | --- |
+| `limit` | integer | `20` | `1` to `50` |
+
+---
+
+## Most Played Tracks
 
 ```http
 GET /tracks/most-played?limit=20
 ```
 
-Returns tracks ranked purely by historical playback volume (`t.play_count DESC`).
+Ranked only by `play_count DESC`, then newest release. `limit`: default `20`, `1` to `50`.
 
 ---
 
-## Record Track Playback
-
-```http
-POST /tracks/:id/play
-```
-
-Increments the track's `play_count` counter. Called by listeners' client applications when playback progress satisfies the tracking threshold.
-
-### Response (`200 OK`)
-
-```json
-{
-  "success": true
-}
-```
-
----
-
-## Get Random Tracks
+## Random Tracks
 
 ```http
 GET /tracks/random?limit=10
 ```
 
-Returns a daily seeded randomized selection of ready tracks for radio and discovery playlists.
+A new random pick on every request, alternating one Western and one Indonesian track. `limit`: default `10`, `1` to `100`.
 
 ---
 
-## Count Ready Tracks
+## Count Tracks
 
 ```http
 GET /tracks/count
 ```
 
+Counts ready tracks.
+
+```json
+{ "total": 1450 }
+```
+
+---
+
+## Record a Play
+
+```http
+POST /tracks/:id/play
+```
+
+Adds 1 to the track's `play_count`. Needs the master key, because client keys are read only.
+
 ### Response (`200 OK`)
 
 ```json
-{
-  "total": 1450
-}
+{ "s": 1 }
 ```
 
 ---
@@ -216,33 +164,26 @@ POST /tracks
 
 ### Headers
 
-- `X-Master-Key`: `<your_master_secret>`
+- `X-Master-Key`: `<your_master_key>`
 - `Content-Type`: `application/json`
 
 ### Request Body
 
-```json
-{
-  "title": "Hati-Hati di Jalan",
-  "artist_id": "art_3d8e1f",
-  "album_id": "alb_9c4b2a",
-  "audio_url": "hls:trk_8e2b1a9c",
-  "cover_url": "https://cdn.lament.rynds.my.id/covers/trk_8e2b1a9c.webp",
-  "duration": 242,
-  "bitrate": 160,
-  "format": "m4a",
-  "original_id": "yt_d9f8a2b",
-  "provider_url": "https://music.youtube.com/watch?v=d9f8a2b"
-}
-```
+| Field | Required | Description |
+| --- | --- | --- |
+| `title` | yes | Track title |
+| `artist_id` | yes | Main artist id |
+| `audio_url` | yes | `hls:<track id>` for HLS audio, or a full URL |
+| `cover_url` | no | Cover image URL |
+| `duration` | no | Seconds, default `0` |
+| `album_id` | no | Album id |
+
+The track is created with `status = 'ready'` and the catalog version is bumped.
 
 ### Response (`201 Created`)
 
 ```json
-{
-  "id": "trk_8e2b1a9c",
-  "status": "ready"
-}
+{ "id": "8e2b1a9c-3d4e-4f5a-9b6c-7d8e9f0a1b2c" }
 ```
 
 ---
@@ -253,10 +194,22 @@ POST /tracks
 PUT /tracks/:id
 ```
 
+Takes the same fields as Create Track. **Every field is written**, so send the full track: a field you leave out becomes empty. Bumps the catalog version.
+
+```json
+{ "s": 1 }
+```
+
 ---
 
 ## Delete Track (Master Only)
 
 ```http
 DELETE /tracks/:id
+```
+
+Deletes the track and its audio and cover files. Bumps the catalog version.
+
+```json
+{ "s": 1 }
 ```
