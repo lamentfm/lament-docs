@@ -43,7 +43,7 @@ The backend worker script and CLI tool responsible for catalog population and me
 
 ## 4. Mobile Client (`lament-mobile`)
 
-Mobile application built with **Flutter** and **Dart**. Android is released (v1.1.0, APKs on [GitHub Releases](https://github.com/lamentfm/lament-mobile/releases)); iOS has not been built yet.
+Mobile application built with **Flutter** and **Dart**. Android is released (v1.1.1, APKs on [GitHub Releases](https://github.com/lamentfm/lament-mobile/releases)); iOS has not been built yet.
 
 ### Key Features
 * **Catalog Sync**: Shows the saved catalog at once and downloads it again only when the catalog changes.
