@@ -1,0 +1,40 @@
+---
+title: "v1.6.5 - Maintenance Mode, Better Search & Lament Android v1.1.3"
+date: "2026-12-19"
+version: "v1.6.5"
+---
+
+# v1.6.5 - Maintenance Mode, Better Search & Lament Android v1.1.3
+
+> [!NOTE]
+> **Patch Release**: maintenance mode works again, search understands a title and an artist together, and the web shows sharper small covers. Lament Android v1.1.3 installs over v1.1.2 without uninstalling; saved data on the phone is kept.
+
+---
+
+## 1. API (`lament-api`)
+
+- **Maintenance mode is back**: `/maintenance` is served again. While `lament_api` is on, public requests get 503. See [Maintenance Mode](/docs/operations/maintenance).
+- **Search by title and artist**: a search with several words matches when each word is in the title, an artist name or the album title, so `saturn sza` finds Saturn by SZA.
+
+---
+
+## 2. Web (`lament`)
+
+- **Sharper small covers**: the track list, the player, the queue and the now playing cover load a larger image on high-density screens and keep the small one on normal screens.
+- **Maintenance page works**: switching on the `lament` flag in the admin now sends visitors to the maintenance page.
+
+---
+
+## 3. Mobile App (`lament-mobile`) v1.1.3
+
+Download: [github.com/lamentfm/lament-mobile/releases/tag/v1.1.3](https://github.com/lamentfm/lament-mobile/releases/tag/v1.1.3)
+
+- **Maintenance screen**: shown on launch while the API is under maintenance, with the message from the admin and a "Coba lagi" button.
+- **Search by title and artist**: `saturn sza` now finds the song on the phone too.
+- **Search bar**: slightly smaller than in v1.1.2.
+
+---
+
+## 4. Documentation
+
+- Search, Maintenance Mode and Applications pages updated.
