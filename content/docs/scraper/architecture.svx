@@ -1,29 +1,78 @@
 ---
 title: Scraper Architecture
-description: Overview of the automated music metadata extraction, audio ripping, and asset processing worker.
+description: How lament-scrapper turns a song name into a ready track: metadata, studio audio, HLS, images, lyrics, and database rows.
 section: Scraper
 order: 1
 ---
 
-## Pipeline Overview
+## What It Is
 
-The scraper (`lament-scrapper`) is an automated CLI worker that populates the Lament media catalog. It integrates multiple APIs and command-line utilities:
+`lament-scrapper` is a Node.js CLI that runs on a developer machine. It is the only thing that adds songs to Lament. It talks to Turso and R2 directly, not through `lament-api`.
+
+## One Song, Start to Finish
 
 ```mermaid
 flowchart TD
-    Input["Track Query Input (Artist - Title / Deezer URL)"] --> Step1["1. Metadata Lookup (Deezer public API)"]
-    Step1 --> Step2["2. Studio Audio Match (YT Music Songs search, duration within 3s) + native AAC download"]
-    Step2 --> Step3["3. HLS Packaging (FFmpeg stream copy .m3u8 + .ts)"]
-    Step3 --> Step4["4. Visual Asset Enrichment (Deezer cover & artist photo via sharp WebP)"]
-    Step4 --> Step5["5. Lyrics Fetching (LRCLIB synced, duration-checked)"]
-    Step5 --> Step6["6. Storage & Database Insertion (R2 Upload & Turso Record Creation)"]
+    In["Input: 'Artist - Title', a Deezer link, or 'Artist - Title | YouTube link'"] --> Dup1{"Already in the catalog?"}
+    Dup1 -- yes --> Skip["Skip"]
+    Dup1 -- no --> Meta["1. Metadata from Deezer"]
+    Meta --> Audio["2. Studio audio from YouTube Music, duration within 3s"]
+    Audio --> Verify["3. Download AAC, check the length with ffprobe"]
+    Verify --> Dup2{"Duplicate after download?"}
+    Dup2 -- yes --> Skip
+    Dup2 -- no --> Par["4. In parallel"]
+    Par --> HLS["HLS: 10s segments to R2"]
+    Par --> Img["Images: track cover, album cover, artist photo, 4 files each"]
+    Par --> Lyr["Lyrics: LRCLIB synced, Genius as fallback"]
+    HLS --> DB["5. Rows in Turso: artist, album, track, track_artists, categories, lyrics"]
+    Img --> DB
+    Lyr --> DB
+    DB --> Clean["6. Delete the local audio file"]
 ```
 
 ---
 
-## Anti-Duplication Controls
+## Step by Step
 
-To prevent duplicate track records:
+### 1. Metadata (Deezer)
 
-- Every track row stores an `original_id` field (e.g. `yt_d9f8a2b` or Spotify ID) enforced with a `UNIQUE` SQL index constraint.
-- The scraper queries `tracks WHERE original_id = ?` prior to audio downloading to skip existing songs.
+Deezer gives title, artists, release date, duration, ISRC, cover, artist photo and genres. The scraper picks the result whose artist matches the request, never a cover version by someone else.
+
+**Album choice.** Among the matching versions of the song, it takes the earliest **studio album** by the same artist (`record_type = album`). Best-ofs and hit collections are skipped. When the song only exists on a compilation, the track is saved without an album, as a single.
+
+### 2. Studio audio (YouTube Music)
+
+The *Songs* tab is searched with `Artist Title`, then `Artist Title Album`. The first result within **3 seconds** of Deezer's duration wins. Music videos, live and sped-up versions fail this check.
+
+**Forced audio.** For songs that only exist on YouTube (edits, remixes), the input `Artist - Title | <YouTube link>` skips the search and uses that video. Metadata still comes from Deezer when the artist matches exactly; otherwise it is filled from the video itself.
+
+### 3. Download and verify
+
+`yt-dlp` downloads native AAC (`itag 140`). `ffprobe` checks the real length; a file that does not match is rejected.
+
+### 4. Upload, in parallel
+
+- **HLS**: FFmpeg copies the AAC into 10-second `.ts` segments without re-encoding. Segments go up first, `playlist.m3u8` last.
+- **Images**: the track cover and album cover use Deezer's 1000 px cover (the video thumbnail for YouTube-only songs); the artist photo uses Deezer, then TheAudioDB. Each image becomes 4 files in R2, see [Storage](/docs/infrastructure/storage). An artist who already has a photo is not uploaded again.
+- **Lyrics**: LRCLIB synced lyrics whose duration matches the track. When LRCLIB has no synced version, Genius plain text is used.
+
+### 5. Database
+
+Artist, album, track, track-artist links, categories (from Deezer genres) and lyrics are written one after another. Artists are split on commas, so features get their own artist rows and appear in `track_artists`.
+
+---
+
+## Duplicate Checks
+
+A song is skipped when any of these already exists:
+
+- the same `original_id` (the source id, taken from the input link when there is one; the column is `UNIQUE`), or
+- the same **title and artist** together.
+
+The check runs twice: before downloading, and again after, with the final metadata. Two different artists may have songs with the same title.
+
+---
+
+## After Adding
+
+The scraper does **not** bump `catalog_version`. Bump it once at the end of a batch, with **Purge Cache** on the admin Settings page (`POST /cache/purge`), so the web and the mobile app download the catalog again. For fixing titles, albums, audio or photos later, see [Catalog Maintenance](/docs/scraper/maintenance).
