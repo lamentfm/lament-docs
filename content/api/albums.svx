@@ -1,10 +1,33 @@
 ---
 title: Albums
-description: Album retrieval, tracklist listing, and management endpoints.
+description: Album listing, album page data with tracklist, random picks, counting, and album management.
 section: Albums
 order: 4
 method: GET
 endpoint: /albums
+---
+
+## Album Object
+
+```json
+{
+  "id": "9c4b2a10-1e2f-4a3b-8c5d-6e7f8a9b0c1d",
+  "artist_id": "a3d8e1f0-2b4c-4d6e-8f0a-1b2c3d4e5f60",
+  "artist": "Tulus",
+  "title": "Manusia",
+  "slug": "manusia",
+  "year": 2022,
+  "type": "album",
+  "description": null,
+  "cover_source": "deezer",
+  "images": [ ... ],
+  "updated_at": "2026-12-19 07:30:56",
+  "created_at": "2024-01-15 08:00:00"
+}
+```
+
+`artist` is the album artist's name. See [Images](/api/overview) for the `images` array.
+
 ---
 
 ## List Albums
@@ -13,83 +36,135 @@ endpoint: /albums
 GET /albums?limit=20&offset=0
 ```
 
-Returns a paginated list of albums in the catalog.
+### Query Parameters
 
-### Response (`200 OK`)
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `limit` | integer | none | `1` to `100`. Albums are sorted by year, newest first. |
+| `offset` | integer | `0` | Items to skip, used with `limit` |
+| `q` | string | none | Title contains this text. Returns every match, no paging. |
 
-```json
-[
-  {
-    "id": "alb_9c4b2a",
-    "artist_id": "art_3d8e1f",
-    "title": "Manusia",
-    "slug": "manusia",
-    "year": 2022,
-    "type": "album",
-    "description": "Album studio kelima karya Tulus yang dirilis pada tahun 2022.",
-    "cover_url": "https://cdn.lament.rynds.my.id/covers/alb_9c4b2a.webp",
-    "cover_source": "deezer",
-    "created_at": "2024-01-15T08:00:00Z"
-  }
-]
-```
+Without `limit` the endpoint returns **every** album in one array (cached for 1 hour).
 
 ---
 
-## Get Album Details & Tracklist
+## Get Album
 
 ```http
 GET /albums/:id
 ```
 
+The album object plus its tracks.
+
 ### Response (`200 OK`)
 
 ```json
 {
-  "id": "alb_9c4b2a",
-  "artist_id": "art_3d8e1f",
-  "artist_name": "Tulus",
+  "id": "9c4b2a10-1e2f-4a3b-8c5d-6e7f8a9b0c1d",
+  "artist": "Tulus",
   "title": "Manusia",
-  "slug": "manusia",
   "year": 2022,
   "type": "album",
-  "description": "Album studio kelima karya Tulus.",
-  "cover_url": "https://cdn.lament.rynds.my.id/covers/alb_9c4b2a.webp",
+  "images": [ ... ],
   "tracks": [
     {
-      "id": "trk_7f9a2b1c",
+      "id": "3f1c2a9e-7b4d-4c1e-9a2f-5d8e6b7c1a20",
       "title": "Jatuh Suka",
-      "track_number": 1,
       "duration": 224,
-      "audio_url": "https://api.lament.rynds.my.id/stream/trk_7f9a2b1c/playlist.m3u8"
-    },
-    {
-      "id": "trk_8e2b1a9c",
-      "title": "Hati-Hati di Jalan",
-      "track_number": 2,
-      "duration": 242,
-      "audio_url": "https://api.lament.rynds.my.id/stream/trk_8e2b1a9c/playlist.m3u8"
+      "artists": [ { "id": "a3d8e1f0-...", "name": "Tulus" } ],
+      "audio_url": "https://cdn.lament.rynds.my.id/hls/3f1c2a9e-7b4d-4c1e-9a2f-5d8e6b7c1a20/playlist.m3u8",
+      "images": [ ... ]
     }
   ]
 }
 ```
 
+- `tracks` are the album's tracks in Lament, newest release first. There is no track number.
+- An unknown id returns `200` with `null`.
+
 ---
 
-## Refresh Album Artwork (Master Only)
+## Random Albums
+
+```http
+GET /albums/random?limit=10
+```
+
+A pick that stays the same for the whole day. `limit`: default `10`, `1` to `100`.
+
+---
+
+## Count Albums
+
+```http
+GET /albums/count
+```
+
+```json
+{ "total": 85 }
+```
+
+---
+
+## Create, Update, Delete (Master Only)
+
+```http
+POST   /albums
+PUT    /albums/:id
+DELETE /albums/:id
+```
+
+Body for `POST` and `PUT`:
+
+| Field | Default when left out |
+| --- | --- |
+| `title` | `Unknown Album` |
+| `artist_id` | Found or created from `artist_name` |
+| `artist_name` | none |
+| `slug` | Made from `title` |
+| `cover_url` | none |
+| `year` (or `release_year`) | The current year |
+| `type` | `album` |
+| `description` | none |
+
+`POST` returns `201` with `{ "id": "..." }`. `PUT` and `DELETE` return `{ "s": 1 }`. `DELETE` also removes the cover file. All three bump the catalog version.
+
+---
+
+## Refresh Album Cover (Master Only)
 
 ```http
 POST /refresh-image/albums/:id
 ```
 
-### Headers
+Searches `<artist> <album title>`, uploads the first cover found, and removes the old one.
 
-- `X-Master-Key`: `<your_master_secret>`
+### Request Body
+
+```json
+{ "provider": "deezer" }
+```
+
+The body is required, even if it is `{}`.
+
+### Response (`200 OK`)
 
 ```json
 {
   "success": true,
-  "album_id": "alb_9c4b2a",
-  "cover_url": "https://cdn.lament.rynds.my.id/covers/alb_9c4b2a.webp"
+  "id": "9c4b2a10-1e2f-4a3b-8c5d-6e7f8a9b0c1d",
+  "old_url": "https://cdn.lament.rynds.my.id/images/albums/old.jpg",
+  "new_url": "https://cdn.lament.rynds.my.id/images/albums/new.jpg",
+  "source": "deezer"
 }
 ```
+
+---
+
+## Refresh Track Cover (Master Only)
+
+```http
+POST /refresh-image/tracks/:id
+```
+
+Same body and response as the album version, searching `<artist> <track title>`.
