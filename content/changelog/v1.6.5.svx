@@ -32,6 +32,7 @@ Download: [github.com/lamentfm/lament-mobile/releases/tag/v1.1.3](https://github
 - **Maintenance screen**: shown on launch while the API is under maintenance, with the message from the admin and a "Coba lagi" button.
 - **Search by title and artist**: `saturn sza` now finds the song on the phone too.
 - **Search bar**: slightly smaller than in v1.1.2.
+- **New pull-to-refresh on Home**: a spinning spiral replaces the standard loading circle.
 
 ---
 
