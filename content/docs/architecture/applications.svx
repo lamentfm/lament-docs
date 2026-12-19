@@ -26,9 +26,7 @@ The core engine providing REST endpoints for all clients, built with **Hono** an
 * **Edge Database Access**: Connects to Turso LibSQL with `@libsql/client`.
 * **Image and audio URLs**: turns stored file URLs into the `images` array (640 / 300 / 64 px WebP plus the original) and the HLS `audio_url`, each with a `?v=` that changes only when the row changes.
 * **Catalog Version**: every write bumps `catalog_version`, which clients read from the public `/sync/version`.
-
-> [!WARNING]
-> The web and the admin dashboard read a maintenance flag from `/maintenance`, but the edge API has no such route at the moment, so maintenance mode cannot be switched on.
+* **Maintenance**: `/maintenance` holds the maintenance flags. While `lament_api` is on, public requests get 503. See [Maintenance Mode](/docs/operations/maintenance).
 
 ---
 
@@ -47,7 +45,7 @@ The CLI that adds every song to Lament. Full flow in [Scraper Architecture](/doc
 
 ## 4. Mobile Client (`lament-mobile`)
 
-Mobile application built with **Flutter** and **Dart**. Android is released (v1.1.2, APKs on [GitHub Releases](https://github.com/lamentfm/lament-mobile/releases)); iOS has not been built yet.
+Mobile application built with **Flutter** and **Dart**. Android is released (v1.1.3, APKs on [GitHub Releases](https://github.com/lamentfm/lament-mobile/releases)); iOS has not been built yet.
 
 ### Key Features
 * **Catalog Sync**: Shows the saved catalog at once and downloads it again only when the catalog changes.
@@ -66,7 +64,7 @@ Internal management console for content moderators and system administrators.
 * **Client Key Management**: Creates client API keys (read only) and turns them off.
 * **Cache & Artwork Refresh**: Triggers manual scraper jobs to re-fetch broken cover art or outdated metadata.
 * **Cache Purge**: Clears the API cache and bumps the catalog version, used after adding songs.
-* **Maintenance Control**: Has a toggle, but it has no effect until the API serves `/maintenance` again.
+* **Maintenance Control**: Switches maintenance on and off for the web (`lament`) and the API (`lament_api`), with a message shown to users.
 
 ---
 
