@@ -1,23 +1,25 @@
 ---
 title: Streaming
-description: HLS audio streaming and playlist manifest delivery endpoints.
+description: HLS audio streaming through the API.
 section: Streaming
 order: 6
 method: GET
 endpoint: /stream/:id/playlist.m3u8
 ---
 
-## Get HLS Playlist Manifest
+Every track object already carries `audio_url`, an HLS playlist that players can open directly. The endpoints below serve the same audio through the API instead.
+
+## Get HLS Playlist
 
 ```http
 GET /stream/:id/playlist.m3u8
 ```
 
-Returns an HLS `.m3u8` playlist manifest referencing audio segment URLs.
-
 ### Headers
 
-- `Authorization`: `Bearer <client_api_key>` (or `x-api-key`)
+- `Authorization`: `Bearer <your_client_key>`
+
+This endpoint reads the key **only** from `Authorization: Bearer`, and only accepts client keys made in the admin dashboard.
 
 ### Response (`200 OK`)
 
@@ -29,25 +31,42 @@ Returns an HLS `.m3u8` playlist manifest referencing audio segment URLs.
 #EXT-X-TARGETDURATION:10
 #EXT-X-MEDIA-SEQUENCE:0
 #EXTINF:10.000,
-https://cdn.lament.rynds.my.id/hls/trk_7f9a2b1c/segment0.ts
+https://api.lament.rynds.my.id/stream/<id>/seg_000.ts?token=<token>
 #EXTINF:10.000,
-https://cdn.lament.rynds.my.id/hls/trk_7f9a2b1c/segment1.ts
+https://api.lament.rynds.my.id/stream/<id>/seg_001.ts?token=<token>
 #EXT-X-ENDLIST
 ```
 
-> [!NOTE]
-> Audio segments are hosted directly on Cloudflare R2 object storage (`cdn.lament.rynds.my.id`). Direct unauthorized external hotlinking is blocked at the Cloudflare edge via WAF Referer validation rules.
+Each segment link carries a token that expires, so the playlist is never cached (`Cache-Control: no-store`). Fetch it again instead of saving it.
+
+### Errors
+
+| Status | Body |
+| --- | --- |
+| `400` | `{ "error": "Track is not HLS format" }` |
+| `401` | `{ "error": "Missing API key" }` or `{ "error": "Invalid API key" }` |
+| `404` | `{ "error": "Track not found" }` or `{ "error": "Manifest not found in storage" }` |
 
 ---
 
-## Stream HLS Segment
+## Get HLS Segment
 
 ```http
-GET /hls/:id/:segment
+GET /stream/:id/:segment?token=<token>
 ```
 
-Serves raw `.ts` audio segment files directly from Cloudflare R2 object storage.
+Use the links from the playlist as they are. No key header is needed: the token is the permission.
 
-### Response (`200 OK`)
+### Response (`200 OK` or `206 Partial Content`)
 
-**Content-Type**: `video/mp2ts` (MPEG-2 Transport Stream audio)
+**Content-Type**: `video/mp2ts`
+
+`Range` requests are supported. Segments never change, so they are cached for a day.
+
+### Errors
+
+| Status | Body |
+| --- | --- |
+| `400` | `{ "error": "Invalid segment name" }` |
+| `403` | `{ "error": "Invalid or expired token" }` |
+| `404` | `{ "error": "Segment not found" }` |
