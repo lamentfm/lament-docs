@@ -13,7 +13,7 @@ endpoint: /sync/version
 GET /sync/version
 ```
 
-Returns the active `catalog_version` timestamp from the database. Client applications (such as SvelteKit web players and mobile apps) poll this public endpoint to detect newly scraped tracks, metadata edits, or catalog updates, and invalidate stale local storage without requiring manual cache purges.
+Returns the active `catalog_version` timestamp from the database. Client applications (the web player and the mobile app) check this public endpoint to detect newly scraped tracks, metadata edits, or catalog updates, and invalidate stale local storage without requiring manual cache purges.
 
 ---
 
@@ -46,10 +46,11 @@ The version is cached briefly at the edge, so this endpoint answers quickly. A n
 
 ---
 
-## Frontend Integration Pattern
+## Client Integration
 
-In the SvelteKit frontend (`lament`), the `sync.svelte.ts` store polls this endpoint every 30 seconds and on tab focus (`visibilitychange`). If `version` differs from the stored version:
+Both clients store the last version they saw and compare it with this endpoint:
 
-1. Invalidate SvelteKit page data via `invalidateAll()`.
-2. Clear in-memory track cache and `persistentCache`.
-3. Display a subtle UI toast: *"Katalog musik diperbarui"*.
+- **Web (`lament`)**: checks once when a page loads, through its own `/api/sync/version` server route. When the version is newer, it clears its catalog cache, saves the new version, and reloads the page data with `invalidateAll()`. There is no background polling.
+- **Mobile (`lament-mobile`)**: checks when the app opens. The saved catalog is shown right away and downloaded again only when the version changed.
+
+The version changes on every track, album or artist write through the API, and on `POST /cache/purge`.
