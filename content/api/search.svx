@@ -1,6 +1,6 @@
 ---
 title: Search
-description: Global unified search across tracks, artists, and albums powered by Levenshtein fuzzy matching and weighted relevance scoring.
+description: One search across tracks, artists, and albums, with typo-tolerant artist matching and lyric search.
 section: Search
 order: 7
 method: GET
@@ -13,76 +13,65 @@ endpoint: /search
 GET /search?q=Tulus
 ```
 
-Searches simultaneously across tracks, artists, and albums using fuzzy string matching and multi-factor relevance scoring.
+Searches tracks, artists and albums in one request. An empty `q` returns three empty arrays.
 
 ---
 
-## Search Architecture & Algorithm
-
-Lament API utilizes a high-speed, multi-stage search engine combining in-memory Levenshtein fuzzy matching, SQLite FTS5 Full-Text Search for lyrics, and single-shot batch querying:
+## How It Works
 
 ```mermaid
 flowchart TD
-    Client["Client Keystroke ('q')"] --> FrontendOpt["Frontend: AbortController & Local Map Cache"]
-    FrontendOpt --> CacheCheck{"Backend Cache (60s)?"}
-    CacheCheck -- Hit --> CachedResp["Instant Response (1-2ms)"]
-    CacheCheck -- Miss --> FuzzyRAM["1. In-Memory Fuzzy Match on Artists (RAM sub-1ms)"]
-    FuzzyRAM --> FTS["2. Tokenize & Sanitize FTS5 Lyrics Query (q >= 3 chars)"]
-    FTS --> BatchSQL["3. Single-Shot HTTP Batch to Turso: db.batch([Tracks, Albums, Artists])"]
-    BatchSQL --> Ranking["4. Rank: Title Match (100) > Lyrics / Artist Match (50) > play_count DESC"]
-    Ranking --> Result["5. Return JSON & Populate 60s Cache"]
+    Q["GET /search?q="] --> Cache{"Cached for this query? (60s)"}
+    Cache -- Hit --> Out["Return cached result"]
+    Cache -- Miss --> Fuzzy["1. Typo-tolerant match on artist names, in memory"]
+    Fuzzy --> FTS["2. Lyric search (only when q has 3+ characters)"]
+    FTS --> Batch["3. One database batch: tracks, albums, artists"]
+    Batch --> Rank["4. Title matches first, then play_count, then newest"]
+    Rank --> Out
 ```
 
----
+### Tracks
 
-## High-Performance FTS5 Lyrics Search
+A track matches when any of these is true:
 
-Unlike traditional relational queries that perform expensive $O(N)$ sequential scans (`LIKE %q%`), Lament indexes all song lyrics inside an inverted index using SQLite **FTS5**:
+- The title contains `q`.
+- An artist name contains `q`.
+- An artist name is within 2 typos of `q` (top 5 such artists).
+- The lyrics contain `q`, for `q` of 3 characters or more. Lyrics use a full-text index, so a remembered line finds the song.
 
-- **FTS5 Inverted Index**: Lyrics are pre-tokenized into word dictionaries. When a user forgets the track title and searches a snippet of lyrics (e.g. `"terlanjur mencinta"`), the query matches via `lyrics_fts MATCH ?` in **~15ms - 100ms** (down from 2.3s+).
-- **Automated Triggers**: Any lyrics scraped or updated are instantly synced to `lyrics_fts` via database triggers (`lyrics_ai`, `lyrics_au`, `lyrics_ad`).
-- **Single-Shot Batch Roundtrip**: Tracks, albums, and artists are requested together using `db.batch([...], 'read')`, reducing 4 sequential HTTP network hops to just **1 single connection**.
-
----
-
-## Scoring Calculation Matrix
-
-Each track match receives a calculated ranking based on match location and popularity:
-
-| Match Type | Weight | Description |
-| --- | --- | --- |
-| **Track Title Match** | `100` | Title starts with or contains query (`tracks.title LIKE %q%`) |
-| **Artist Direct / Fuzzy Match** | `50` | Direct match or typo-tolerant Levenshtein lookup (sub-1ms in RAM) |
-| **FTS5 Lyric Content Match** | `50` | Inverted index match inside song lyrics (`lyrics_fts MATCH ?`) |
-
----
-
-## Tiebreaker & Sorting Rules
-
-Results are ordered using an optimized 3-tier tiebreaker:
+Order:
 
 ```sql
 ORDER BY (CASE WHEN t.title LIKE ? THEN 100 ELSE 50 END) DESC, t.play_count DESC, t.created_at DESC
 ```
 
-1. **Title Priority**: Exact or substring title matches appear first.
-2. **Popularity (`play_count`)**: Tracks matching lyrics or artists are sorted by total plays.
-3. **Recency (`created_at`)**: Ties are sorted by newest added tracks.
+1. Title matches first.
+2. Then most played.
+3. Then newest release.
+
+### Albums
+
+Title or album artist name contains `q`.
+
+### Artists
+
+Name contains `q`, plus the typo-tolerant matches.
 
 ---
 
-## Request Spec
+## Request
 
 ### Headers
 
-- `x-api-key`: `<your_client_api_key>` (or `Authorization: Bearer <key>`)
+- `x-api-key`: `<your_client_key>` (or `Authorization: Bearer <key>`)
 
 ### Query Parameters
 
-| Parameter | Type | Default | Description |
-| --- | --- | --- | --- |
-| `q` | string | Required | Search query string |
-| `limit` | integer | `10` | Max results per section |
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `q` | string | Search text |
+
+Result sizes are fixed: up to **20 tracks, 10 albums, 10 artists**.
 
 ---
 
@@ -92,48 +81,43 @@ ORDER BY (CASE WHEN t.title LIKE ? THEN 100 ELSE 50 END) DESC, t.play_count DESC
 {
   "artists": [
     {
-      "id": "art_3d8e1f",
+      "id": "a3d8e1f0-2b4c-4d6e-8f0a-1b2c3d4e5f60",
       "name": "Tulus",
       "slug": "tulus",
-      "images": {
-        "small": "https://cdn.lament.rynds.my.id/artists/tulus_small.webp",
-        "medium": "https://cdn.lament.rynds.my.id/artists/tulus_medium.webp",
-        "large": "https://cdn.lament.rynds.my.id/artists/tulus_large.webp"
-      }
+      "image_url": "https://cdn.lament.rynds.my.id/images/artist/a3d8e1f0.jpg",
+      "images": [ ... ],
+      "updated_at": "2026-12-19 07:30:56",
+      "created_at": "2024-01-15 08:00:00"
     }
   ],
   "albums": [
     {
-      "id": "alb_9c4b2a",
-      "title": "Manusia",
-      "year": 2022,
+      "id": "9c4b2a10-1e2f-4a3b-8c5d-6e7f8a9b0c1d",
+      "artist_id": "a3d8e1f0-2b4c-4d6e-8f0a-1b2c3d4e5f60",
       "artist": "Tulus",
-      "images": {
-        "small": "https://cdn.lament.rynds.my.id/covers/alb_9c4b2a_small.webp",
-        "medium": "https://cdn.lament.rynds.my.id/covers/alb_9c4b2a_medium.webp",
-        "large": "https://cdn.lament.rynds.my.id/covers/alb_9c4b2a_large.webp"
-      }
+      "title": "Manusia",
+      "slug": "manusia",
+      "year": 2022,
+      "type": "album",
+      "description": null,
+      "cover_url": "https://cdn.lament.rynds.my.id/images/albums/9c4b2a10.jpg",
+      "images": [ ... ]
     }
   ],
   "tracks": [
     {
-      "id": "trk_7f9a2b1c",
+      "id": "3f1c2a9e-7b4d-4c1e-9a2f-5d8e6b7c1a20",
       "title": "Jatuh Suka",
       "duration": 224,
-      "relevance_score": 100,
-      "audio_url": "https://api.lament.rynds.my.id/stream/trk_7f9a2b1c/playlist.m3u8",
-      "artists": [
-        {
-          "id": "art_3d8e1f",
-          "name": "Tulus"
-        }
-      ],
-      "images": {
-        "small": "https://cdn.lament.rynds.my.id/covers/trk_7f9a2b1c_small.webp",
-        "medium": "https://cdn.lament.rynds.my.id/covers/trk_7f9a2b1c_medium.webp",
-        "large": "https://cdn.lament.rynds.my.id/covers/trk_7f9a2b1c_large.webp"
-      }
+      "play_count": 12,
+      "artists": [ { "id": "a3d8e1f0-...", "name": "Tulus" } ],
+      "audio_url": "https://cdn.lament.rynds.my.id/hls/3f1c2a9e-7b4d-4c1e-9a2f-5d8e6b7c1a20/playlist.m3u8?v=1766123456000",
+      "images": [ ... ],
+      "updated_at": "2026-12-19 07:30:56",
+      "created_at": "2022-03-03 00:00:00"
     }
   ]
 }
 ```
+
+Search results for tracks do not include `album`.
