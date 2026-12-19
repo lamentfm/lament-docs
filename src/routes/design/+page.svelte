@@ -13,7 +13,9 @@
 		radiusItems,
 		recentTracks,
 		artists,
-		albums
+		albums,
+		mobilePalette,
+		mobileParts
 	} from '$lib/data/design';
 
 	const maxVal = Math.max(...chartData);
@@ -23,6 +25,10 @@
 
 <svelte:head>
 	<title>Design System - Lament</title>
+	<link
+		rel="stylesheet"
+		href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500&display=swap"
+	/>
 </svelte:head>
 
 <div class="relative min-h-screen overflow-hidden pb-32">
@@ -503,6 +509,103 @@
 							{/each}
 						</div>
 					</BentoCard>
+				</div>
+			</section>
+
+			<!-- Mobile App -->
+			<section>
+				<div class="mb-6">
+					<h2 class="text-2xl font-medium tracking-tight">Mobile App</h2>
+					<p class="mt-2 max-w-2xl text-sm text-text-muted">
+						Lament for Android, built with Flutter. It uses the web's colors and the same
+						terracotta accent, sized for a phone.
+					</p>
+				</div>
+				<div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+					<BentoCard title="Home screen" class="md:col-span-4">
+						<div class="mx-auto mt-2 w-full max-w-65 overflow-hidden rounded-[28px] border-4 border-surface-3 bg-bg shadow-xl">
+							<img
+								src="/assets/images/mobile/home.webp"
+								alt="Lament Android home screen: greeting, continue banner, quick picks, trending row, mini player and pill navigation"
+								class="block w-full"
+								width="540"
+								height="1105"
+								loading="lazy"
+							/>
+						</div>
+						<p class="mt-3 text-center text-[10px] text-text-muted">v1.1.1 on a real phone, dark theme</p>
+					</BentoCard>
+
+					<div class="flex flex-col gap-4 md:col-span-8">
+						<BentoCard title="Palette">
+							{#each Object.entries(mobilePalette) as [mode, colors] (mode)}
+								<p class="mt-2 mb-2 text-[10px] font-medium tracking-wider text-text-muted uppercase">{mode}</p>
+								<div class="grid grid-cols-3 gap-2 sm:grid-cols-6">
+									{#each colors as c (c.name)}
+										<div class="flex flex-col gap-1.5">
+											<div class="h-12 rounded-lg border border-surface-3" style="background: {c.hex}"></div>
+											<span class="text-xs text-text-primary">{c.name}</span>
+											<span class="font-mono text-[10px] text-text-muted uppercase">{c.hex}</span>
+										</div>
+									{/each}
+								</div>
+							{/each}
+						</BentoCard>
+
+						<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+							<BentoCard title="Type">
+								<div class="mt-2 flex flex-col gap-4">
+									<div>
+										<p class="font-sans text-2xl font-bold tracking-tight text-text-primary">Selamat siang</p>
+										<p class="mt-1 text-[10px] text-text-muted">Space Grotesk 700 · titles, line-height 1.1</p>
+									</div>
+									<div>
+										<p class="font-sans text-lg font-semibold text-text-primary">Trending minggu ini</p>
+										<p class="mt-1 text-[10px] text-text-muted">Space Grotesk 600 · section headers</p>
+									</div>
+									<div>
+										<p class="text-base text-text-primary" style="font-family: 'DM Sans', sans-serif;">Katy Perry · sisa 3:35</p>
+										<p class="mt-1 text-[10px] text-text-muted">DM Sans 400 to 500 · body, line-height 1.3</p>
+									</div>
+								</div>
+							</BentoCard>
+
+							<BentoCard title="Layout">
+								<div class="mt-2 flex flex-col gap-3 text-sm text-text-muted">
+									<p>
+										<span class="font-mono text-text-primary">1u</span> = screen width / 222. Every
+										size is written in u, so the layout keeps its proportions on any phone.
+									</p>
+									<p>Text is scaled by 0.78 and icons by 0.85 to land at real app sizes.</p>
+									<div class="flex items-end gap-3 pt-1">
+										<div class="flex flex-col items-center gap-1">
+											<div class="h-10 w-10 rounded-sm bg-surface-3"></div>
+											<span class="font-mono text-[10px]">cover 3-6u</span>
+										</div>
+										<div class="flex flex-col items-center gap-1">
+											<div class="h-10 w-16 rounded-xl bg-surface-3"></div>
+											<span class="font-mono text-[10px]">card 10-12u</span>
+										</div>
+										<div class="flex flex-col items-center gap-1">
+											<div class="h-10 w-20 rounded-full bg-text-primary"></div>
+											<span class="font-mono text-[10px]">pill full</span>
+										</div>
+									</div>
+								</div>
+							</BentoCard>
+						</div>
+
+						<BentoCard title="Building blocks">
+							<ul class="mt-1 divide-y divide-surface-2">
+								{#each mobileParts as part (part.name)}
+									<li class="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:gap-4">
+										<span class="w-44 shrink-0 text-sm font-medium text-text-primary">{part.name}</span>
+										<span class="text-sm text-text-muted">{part.note}</span>
+									</li>
+								{/each}
+							</ul>
+						</BentoCard>
+					</div>
 				</div>
 			</section>
 
