@@ -1,0 +1,77 @@
+---
+title: Catalog Maintenance
+description: Fix existing songs - wrong versions, audio, metadata, lyrics and artist photos - with the scraper scripts and the admin panel.
+section: Scraper
+order: 5
+---
+
+## Quick Reference
+
+| Task | How |
+|---|---|
+| Add a song | `npm run add "Artist - Title"` (add `dry-run` to check first) |
+| Find a track ID | `npm run lookup "title or artist"` |
+| Replace audio with a specific video | `npm run rescrape:audio track-id <ID> url "<YT Music URL>" force` |
+| Edit title, artist, album, cover or duration | Admin panel, **Tracks**, edit the row |
+| Rename a track from the CLI | `npm run repair:title <ID> "New Title"` |
+| Re-sync lyrics for one song | `venv\Scripts\python lrclib_sync.py --track-id <ID>` (in `calibrate`) |
+| Restore the previous lyrics | `venv\Scripts\python lrclib_sync.py --restore <ID>` |
+| Fill missing artist photos | `npm run backfill:artists` (report), then `npm run backfill:artists apply` |
+| Refetch specific artist photos | `npm run backfill:artists only "Artist A,Artist B" apply` |
+| Make changes visible in the apps | Admin panel, **Settings**, **Purge Cache** |
+
+Scripts that change data are report-only unless the command says `apply` or targets a single, named track. Under PowerShell write flags as bare words (`apply`, `only`, `force`, `dry-run`): npm swallows `--` there.
+
+---
+
+## Recipe: Replace a Live or Wrong Version
+
+Use this when a song plays the live, remix or MV version instead of the studio track.
+
+1. **Find the track**: `npm run lookup "song title"` and note the track ID.
+2. **Pick the right audio**: open the studio version on YouTube Music and copy its `watch?v=` URL.
+3. **Replace the audio**:
+   ```bash
+   npm run rescrape:audio track-id <ID> url "https://music.youtube.com/watch?v=XXXX" force
+   ```
+   `url` skips the search and the ±3s check, and stores the new duration. `force` is needed when the track was re-scraped before.
+4. **Fix the metadata**: in the admin panel, edit the track's title, album and cover so they describe the studio release (drop "(Live)", move it to the studio album).
+5. **Re-sync the lyrics** for the new duration:
+   ```bash
+   cd calibrate
+   venv\Scripts\python lrclib_sync.py --track-id <ID> --dry-run
+   venv\Scripts\python lrclib_sync.py --track-id <ID>
+   ```
+6. **Purge Cache** in the admin panel so the web and mobile apps pick up the change.
+
+---
+
+## Artist Photos
+
+`backfill:artists` looks up each artist on Deezer (exact name match), then AudioDB, uploads the photo with its WebP sizes, and updates the artist.
+
+- Without arguments it only touches artists that have **no** photo.
+- `only "A,B"` refetches the named artists even if they already have one (broken or wrong photo).
+- Deezer's empty placeholder picture is rejected, so an artist without a real photo stays empty instead of getting a blank image.
+- With `apply` the catalog version is bumped automatically.
+
+---
+
+## Repair Scripts
+
+| Script | Purpose |
+|---|---|
+| `npm run repair` | Split multi-artist strings into separate artists and fix fake track-titled albums. Report-only, `--apply` to write (from Git Bash) |
+| `npm run repair:audio <ID> "<YouTube URL>" [--start MM:SS] [--end MM:SS]` | Replace one track's audio from any YouTube video, optionally trimmed |
+| `npm run repair:title <ID> "New Title"` | Rename one track |
+| `npm run repair:tracks` | Point track covers at their album's WebP cover after a migration |
+| `npm run reconcile` | Compare stored audio folders with tracks: orphans and missing audio. Report-only |
+| `npm run match` | Search-only review of `songs.json`: chosen metadata and audio, no download |
+| `npm run export:songs` | Write the whole catalog to `songs.json` as "Artist - Title" lines |
+| `npm run migrate:webp` | One-time move of artist and album images to WebP |
+
+---
+
+## After Manual Changes
+
+Changes made by scripts (except `backfill:artists apply`) or directly in the database are not announced to the apps. Press **Purge Cache** in the admin panel **Settings** page afterwards; the mobile app checks the catalog version and reloads the list.
