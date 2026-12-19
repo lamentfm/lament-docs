@@ -1,43 +1,64 @@
 ---
 title: Storage Infrastructure
-description: Media storage architecture using Cloudflare R2 object storage for audio segments and WebP artwork.
+description: How audio and images are laid out in Cloudflare R2, and the image sizes the scraper makes.
 section: Infrastructure
 order: 2
 ---
 
-## Cloudflare R2 Bucket Structure
+## Cloudflare R2
 
-Lament stores all binary media assets (HLS audio segments, `.m3u8` manifests, cover artwork, and artist photos) on **Cloudflare R2**. R2 provides S3 API compatibility with zero egress data charges.
-
----
-
-## Directory Key Conventions
-
-```
-lament-media/
-├── hls/
-│   └── <track_id>/
-│       ├── playlist.m3u8       # HLS manifest playlist file
-│       ├── segment0.ts         # MPEG-2 Transport Stream audio segment 0
-│       ├── segment1.ts         # Audio segment 1
-│       └── ...
-├── covers/
-│   ├── <track_id>_small.webp   # 150x150 thumbnail image
-│   ├── <track_id>_medium.webp  # 400x400 medium image
-│   ├── <track_id>_large.webp   # 800x800 high-res cover
-│   └── <track_id>_original.webp# Original uncompressed cover
-└── artists/
-    ├── <artist_slug>.webp      # Artist profile picture
-    └── <artist_slug>_banner.webp # Artist page header banner
-```
+All media lives in **Cloudflare R2**: HLS audio, track covers, album covers and artist photos. The database only stores the URL of each file.
 
 ---
 
-## Image Variant Processing
+## Key Layout
 
-When the scraper processes artwork, `sharp` generates WebP variants:
+```
+hls/
+└── <track_id>/
+    ├── playlist.m3u8                 # HLS playlist, uploaded last
+    ├── seg_<version>_000.ts          # 10-second AAC segments
+    ├── seg_<version>_001.ts
+    └── ...
+images/
+├── tracks/   tracks_<id8>.jpg + _large.webp, _medium.webp, _small.webp
+├── albums/   albums_<id8>.jpg + the same 3 WebP sizes
+└── artist/   artist_<id8>.jpg + the same 3 WebP sizes
+```
 
-- **Small (`_small.webp`)**: Optimized for playlist rows and search suggestions (150px width).
-- **Medium (`_medium.webp`)**: Optimized for mobile player views and album cards (400px width).
-- **Large (`_large.webp`)**: High-resolution image for desktop expanded view (800px width).
-- **Original (`_original.webp`)**: Direct uncompressed master artwork upload.
+- `<version>` changes every time the audio of a track is replaced, so old and new segments never share a name. Old segments are deleted only after the new set is uploaded.
+- `<id8>` is a short random id. Older files from repair scripts use names like `album_<id>` or `artist_<id>`, in the same folders.
+- The original keeps the format it was downloaded in: `.jpg`, or `.png` when the source is PNG.
+
+---
+
+## Image Sizes
+
+Every image upload makes **4 files**: the original plus 3 WebP copies made with `sharp`.
+
+| File | Width | WebP quality | Used for |
+| --- | --- | --- | --- |
+| original `.jpg` / `.png` | as downloaded | none | The source file, kept as is |
+| `_large.webp` | 640 px | 90 | Player, album and artist headers, big cards |
+| `_medium.webp` | 300 px | 70 | Grids and medium cards |
+| `_small.webp` | 64 px | 50 | List rows, mini player, search suggestions |
+
+Covers and photos are square, so the height matches the width.
+
+Measured on the live CDN (December 2026): album covers and artist photos arrive at 640 to 1000 px. Old catalog files that came from Spotify used Spotify's own 640 / 300 / 64 images for the three sizes.
+
+### How clients find them
+
+The API never lists files. It takes the stored URL, drops the extension, and adds `_large.webp`, `_medium.webp` and `_small.webp`, then returns all four in `images` (largest first, original last). See [API Overview](/api/overview).
+
+---
+
+## Caching
+
+| Files | `Cache-Control` |
+| --- | --- |
+| HLS segments | `public, max-age=31536000, immutable` |
+| `playlist.m3u8` | `max-age=14400, must-revalidate` |
+| Images | `max-age=14400` |
+
+Every URL from the API carries `?v=<last change of that row>`. The value changes only when that track, album or artist changes, so the mobile app keeps covers on the device for a year and fetches again only when `?v=` changes.
