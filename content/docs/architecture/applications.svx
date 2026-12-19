@@ -22,22 +22,26 @@ The primary web experience for Lament listeners, built with **SvelteKit** and **
 The core engine providing REST endpoints for all clients, built with **Hono** and deployed on **Cloudflare Workers**.
 
 ### Key Features
-* **Dual-Layer Security Middleware**: Enforces `x-api-key` / `Authorization: Bearer` for client application requests and `X-Master-Key` for administrative actions.
-* **Edge Database Access**: Connects to Turso LibSQL database using `@libsql/client` with optimized connection pooling.
-* **HLS Stream Controller**: Serves HLS playlist manifests (`/stream/:id/playlist.m3u8`) and validates client authorization.
-* **Dynamic Maintenance Circuit Breaker**: Database-driven maintenance flag that instantly blocks non-administrative traffic with HTTP 503 status without redeploying code.
+* **Two kinds of key**: a client key can only read (`GET`); the master key, held by Lament's own servers, can also write. See [API Overview](/api/overview).
+* **Edge Database Access**: Connects to Turso LibSQL with `@libsql/client`.
+* **Image and audio URLs**: turns stored file URLs into the `images` array (640 / 300 / 64 px WebP plus the original) and the HLS `audio_url`, each with a `?v=` that changes only when the row changes.
+* **Catalog Version**: every write bumps `catalog_version`, which clients read from the public `/sync/version`.
+
+> [!WARNING]
+> The web and the admin dashboard read a maintenance flag from `/maintenance`, but the edge API has no such route at the moment, so maintenance mode cannot be switched on.
 
 ---
 
 ## 3. Ingestion & Scraper Pipeline (`lament-scrapper`)
 
-The backend worker script and CLI tool responsible for catalog population and media enrichment.
+The CLI that adds every song to Lament. Full flow in [Scraper Architecture](/docs/scraper/architecture).
 
 ### Key Features
-* **Metadata Extraction**: Searches Spotify, Last.fm, Deezer, and iTunes APIs for high-accuracy metadata (track titles, release years, ISRC, genre tags).
-* **Direct Audio Rip**: Downloads highest quality Opus or AAC streams via `yt-dlp` without secondary re-encoding.
-* **Visual Asset Pipeline**: Scrapes high-resolution artist photography from Spotify, Last.fm, Deezer, and iTunes, processing them into WebP variants (`small`, `medium`, `large`, `original`) via `sharp`.
-* **LRC Lyric Parser**: Retrieves raw LRC text from Genius / synced lyric providers and converts them into structured JSON arrays with millisecond timestamp markers.
+* **Metadata from Deezer**: title, artists, release date, duration, ISRC, genres, cover and artist photo. The album is the earliest studio album by the same artist; songs that only exist on compilations are saved as singles.
+* **Studio audio from YouTube Music**: the first *Songs* result within 3 seconds of Deezer's duration, downloaded as native AAC and checked with `ffprobe`. YouTube-only songs can be added with a direct link.
+* **HLS without re-encoding**: FFmpeg copies the AAC into 10-second segments.
+* **Images**: every cover and photo is stored as the original plus `_large` (640 px), `_medium` (300 px) and `_small` (64 px) WebP, made with `sharp`.
+* **Lyrics**: LRCLIB synced lyrics checked against the track duration, with Genius plain text as a fallback.
 
 ---
 
@@ -59,9 +63,10 @@ Mobile application built with **Flutter** and **Dart**. Android is released (v1.
 Internal management console for content moderators and system administrators.
 
 ### Key Features
-* **Client Key Management**: Generates and revokes client API keys with customizable clearance levels.
+* **Client Key Management**: Creates client API keys (read only) and turns them off.
 * **Cache & Artwork Refresh**: Triggers manual scraper jobs to re-fetch broken cover art or outdated metadata.
-* **Maintenance Control**: Toggles global maintenance mode flags for `lament` or `lament-api`.
+* **Cache Purge**: Clears the API cache and bumps the catalog version, used after adding songs.
+* **Maintenance Control**: Has a toggle, but it has no effect until the API serves `/maintenance` again.
 
 ---
 
