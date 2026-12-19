@@ -38,6 +38,7 @@ A track matches when any of these is true:
 - An artist name contains `q`.
 - An artist name is within 2 typos of `q` (top 5 such artists).
 - The lyrics contain `q`, for `q` of 3 characters or more. Lyrics use a full-text index, so a remembered line finds the song.
+- `q` has several words and each word is in the title, an artist name or the album title. So `saturn sza` finds Saturn by SZA.
 
 Order:
 
