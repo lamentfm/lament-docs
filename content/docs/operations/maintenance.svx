@@ -9,6 +9,15 @@ order: 3
 
 Lament features a database-driven maintenance switch. When maintenance mode is active for `lament_api`, all non-administrative requests are immediately intercepted by middleware returning HTTP 503 Service Unavailable.
 
+- Always open: `/`, `/health`, `/ping`, `/sync/version` and `/maintenance`.
+- Requests with the master key (admin, scraper, the web server) still pass, so the admin can switch maintenance off again.
+- The state is cached for 30 seconds, so a change can take that long to reach every request.
+
+| Flag | Effect |
+| --- | --- |
+| `lament` | The web redirects every page to `/maintenance`. |
+| `lament_api` | The API answers 503. Lament Android shows a full-screen maintenance message on launch and on "Coba lagi". |
+
 ---
 
 ## Toggling Maintenance Mode
