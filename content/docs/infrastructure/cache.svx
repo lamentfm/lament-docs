@@ -75,7 +75,7 @@ To completely eliminate stale media playback and eliminate manual Cloudflare R2 
 - **Audio & Cover Versioning**: `transformAudioUrl` and `formatImageVariants` append `?v=${updated_at}` (or Unix epoch) to all CDN URLs:
   ```text
   https://cdn.lament.rynds.my.id/hls/trk_123/playlist.m3u8?v=1788609521650
-  https://cdn.lament.rynds.my.id/images/covers/trk_123_medium.webp?v=1788609521650
+  https://cdn.lament.rynds.my.id/images/tracks/tracks_1a2b3c4d_medium.webp?v=1788609521650
   ```
 - **Zero-Purge Instant Invalidation**: When audio or artwork is updated on R2, the updated `updated_at` timestamp immediately bypasses Cloudflare Edge CDN cache and local browser disk cache without requiring manual purges in the Cloudflare dashboard.
 
