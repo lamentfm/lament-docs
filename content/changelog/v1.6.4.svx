@@ -1,0 +1,35 @@
+---
+title: "v1.6.4 - Lament Android v1.1.2 & Sharper Covers"
+date: "2026-12-19"
+version: "v1.6.4"
+---
+
+# v1.6.4 - Lament Android v1.1.2 & Sharper Covers
+
+> [!NOTE]
+> **Patch Release**: Lament Android v1.1.2 shows sharper covers and loads them faster. It installs over v1.1.1 without uninstalling; saved data on the phone is kept.
+
+---
+
+## 1. Mobile App (`lament-mobile`) v1.1.2
+
+Download: [github.com/lamentfm/lament-mobile/releases/tag/v1.1.2](https://github.com/lamentfm/lament-mobile/releases/tag/v1.1.2)
+
+- **Sharper covers**: track lists, Home and the mini player no longer show blurry covers.
+- **Faster images**: the long-press menu shows the cover at once, and the Jelajahi wheel loads lighter images.
+- **Larger search bar**.
+- **Library**: the letter index on the right is removed; the list uses the full width.
+
+---
+
+## 2. Catalog
+
+- Track covers that were stored in low resolution now use the same image in 1000px.
+- New tracks get the 1000px cover when they are added.
+
+---
+
+## 3. Documentation
+
+- The API reference lists the real image sizes (640, 300 and 64).
+- The Storage, Scraper Architecture, Pipeline and Applications pages were rewritten to match the current setup.
