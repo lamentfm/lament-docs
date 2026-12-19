@@ -16,9 +16,9 @@ endpoint: /artists
   "slug": "tulus",
   "image_source": "deezer",
   "images": [
-    { "url": "https://cdn.lament.rynds.my.id/images/artist/a3d8e1f0_large.webp?v=1766123456000", "width": 800, "height": 800 },
-    { "url": "https://cdn.lament.rynds.my.id/images/artist/a3d8e1f0_medium.webp?v=1766123456000", "width": 400, "height": 400 },
-    { "url": "https://cdn.lament.rynds.my.id/images/artist/a3d8e1f0_small.webp?v=1766123456000", "width": 150, "height": 150 },
+    { "url": "https://cdn.lament.rynds.my.id/images/artist/a3d8e1f0_large.webp?v=1766123456000", "width": 640, "height": 640 },
+    { "url": "https://cdn.lament.rynds.my.id/images/artist/a3d8e1f0_medium.webp?v=1766123456000", "width": 300, "height": 300 },
+    { "url": "https://cdn.lament.rynds.my.id/images/artist/a3d8e1f0_small.webp?v=1766123456000", "width": 64, "height": 64 },
     { "url": "https://cdn.lament.rynds.my.id/images/artist/a3d8e1f0.jpg?v=1766123456000" }
   ],
   "updated_at": "2026-12-19 07:30:56",
