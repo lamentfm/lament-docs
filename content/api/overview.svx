@@ -71,9 +71,9 @@ List endpoints (`/tracks`, `/tracks/trending`, `/tracks/random`, recommendations
     "album": { "title": "Manusia" },
     "audio_url": "https://cdn.lament.rynds.my.id/hls/3f1c2a9e-7b4d-4c1e-9a2f-5d8e6b7c1a20/playlist.m3u8?v=1766123456000",
     "images": [
-      { "url": "https://cdn.lament.rynds.my.id/images/tracks/3f1c2a9e_large.webp?v=1766123456000", "width": 800, "height": 800 },
-      { "url": "https://cdn.lament.rynds.my.id/images/tracks/3f1c2a9e_medium.webp?v=1766123456000", "width": 400, "height": 400 },
-      { "url": "https://cdn.lament.rynds.my.id/images/tracks/3f1c2a9e_small.webp?v=1766123456000", "width": 150, "height": 150 },
+      { "url": "https://cdn.lament.rynds.my.id/images/tracks/3f1c2a9e_large.webp?v=1766123456000", "width": 640, "height": 640 },
+      { "url": "https://cdn.lament.rynds.my.id/images/tracks/3f1c2a9e_medium.webp?v=1766123456000", "width": 300, "height": 300 },
+      { "url": "https://cdn.lament.rynds.my.id/images/tracks/3f1c2a9e_small.webp?v=1766123456000", "width": 64, "height": 64 },
       { "url": "https://cdn.lament.rynds.my.id/images/tracks/3f1c2a9e.jpg?v=1766123456000" }
     ],
     "updated_at": "2026-12-19 07:30:56",
@@ -92,12 +92,12 @@ Every artist, album, track and category carries `images`: an array, largest firs
 
 | Entry | Size |
 | --- | --- |
-| `[0]` | 800 x 800 |
-| `[1]` | 400 x 400 |
-| `[2]` | 150 x 150 |
-| `[3]` | Original file, no size given |
+| `[0]` | 640 x 640 (`_large.webp`) |
+| `[1]` | 300 x 300 (`_medium.webp`) |
+| `[2]` | 64 x 64 (`_small.webp`) |
+| `[3]` | Original `.jpg` / `.png`, no size given |
 
-An image hosted outside the Lament CDN comes back as a single entry with only `url`. A missing image is an empty array.
+See [Storage](/docs/infrastructure/storage) for how these files are made. An image hosted outside the Lament CDN comes back as a single entry with only `url`. A missing image is an empty array.
 
 ### Count response
 
