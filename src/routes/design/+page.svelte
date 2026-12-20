@@ -3,6 +3,7 @@
 	import BentoCard from '$lib/components/design/BentoCard.svelte';
 	import ColorSwatch from '$lib/components/design/ColorSwatch.svelte';
 	import LyricsPlayer from '$lib/components/design/LyricsPlayer.svelte';
+	import MobileScreens from '$lib/components/design/MobileScreens.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Input } from '$lib/components/ui/input';
@@ -513,30 +514,15 @@
 			</section>
 
 			<!-- Mobile App -->
-			<section>
+			<section id="mobile-app" class="scroll-mt-24">
 				<div class="mb-6">
 					<h2 class="text-2xl font-medium tracking-tight">Mobile App</h2>
-					<p class="mt-2 max-w-2xl text-sm text-text-muted">
-						Lament for Android, built with Flutter. It uses the web's colors and the same
-						terracotta accent, sized for a phone.
-					</p>
 				</div>
+				<BentoCard class="mb-4">
+					<MobileScreens />
+				</BentoCard>
 				<div class="grid grid-cols-1 gap-4 md:grid-cols-12">
-					<BentoCard title="Home screen" class="md:col-span-4">
-						<div class="mx-auto mt-2 w-full max-w-65 overflow-hidden rounded-[28px] border-4 border-surface-3 bg-bg shadow-xl">
-							<img
-								src="/assets/images/mobile/home.webp"
-								alt="Lament Android home screen: greeting, continue banner, quick picks, trending row, mini player and pill navigation"
-								class="block w-full"
-								width="540"
-								height="1105"
-								loading="lazy"
-							/>
-						</div>
-						<p class="mt-3 text-center text-[10px] text-text-muted">v1.1.1 on a real phone, dark theme</p>
-					</BentoCard>
-
-					<div class="flex flex-col gap-4 md:col-span-8">
+					<div class="flex flex-col gap-4 md:col-span-12">
 						<BentoCard title="Palette">
 							{#each Object.entries(mobilePalette) as [mode, colors] (mode)}
 								<p class="mt-2 mb-2 text-[10px] font-medium tracking-wider text-text-muted uppercase">{mode}</p>
