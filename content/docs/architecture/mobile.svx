@@ -1,0 +1,120 @@
+---
+title: Mobile App
+description: Lament for Android, its screens, how playback and offline use work, and how the Flutter project is laid out.
+section: Architecture
+order: 4
+---
+
+Lament for Android is a Flutter app (`lament-mobile`) that plays the same catalog as the web. Every screen is shown in HTML, at the app's own sizes, on the [Design](/design#mobile-app) page.
+
+> [!NOTE]
+> Android only for now (v1.1.4). There is no iOS build yet. Lament has no accounts, so the app has no sign in, likes or playlists. Play history and settings stay on the phone.
+
+---
+
+## 1. Install & Update
+
+Download the APK from [GitHub Releases](https://github.com/lamentfm/lament-mobile/releases). Android 7.0 or newer.
+
+| File | For |
+| --- | --- |
+| `lament-vX.Y.Z-arm64-v8a.apk` | Almost every 64-bit Android phone (pick this one) |
+| `lament-vX.Y.Z-armeabi-v7a.apk` | Older 32-bit phones |
+| `lament-vX.Y.Z-x86_64.apk` | Emulators and x86 devices |
+| `lament-vX.Y.Z-universal.apk` | Any device, largest file |
+
+* **Updating**: install the new APK over the old one, no uninstall. Songs played, settings and the cached catalog are kept. Use the same file type as before.
+* **Checking a download**: every release has a `SHA256SUMS.txt`.
+
+---
+
+## 2. Screens
+
+The app has three tabs in a floating pill at the bottom: **Home**, **Browse** and **Library**. The mini player sits above it on every tab.
+
+### Home
+* Greeting by time of day, with a settings button.
+* **Banner**: the song playing or last played (*Lanjutkan*), with the time left. On a fresh install it is a random song (*Untukmu*). Tap to play or pause.
+* **Quick picks**: six random songs, a new set each time the app opens.
+* **Trending minggu ini**: a shelf that changes every day.
+* Pull down to refresh: a spiral winds up as you pull and spins while the catalog reloads.
+
+### Browse
+* One search field for titles, artists, albums and lyric snippets. Every word must match, so `saturn sza` finds Saturn by SZA. Lyric matches arrive a moment after the rest.
+* Chips filter the results: *Semua*, *Lagu*, *Artis*, *Album*.
+* Before typing: recent searches, **Langsung ke reff** cards that play a song from its most repeated lyric line, artists with the most songs, new albums and a random pick list.
+
+### Library
+* Every song in the catalog, as a list with durations or a cover grid.
+* Sort by first added (default), newest, title, artist or most played on this phone. A shuffle button plays the whole list.
+* Album and artist views as grids and lists.
+
+### Album & Artist
+* The page takes the main color of the cover.
+* Album: cover, artist, song count, shuffle and play, then the numbered tracks.
+* Artist: full width photo, song count and the popular songs.
+
+### Player
+* Opens by tapping or swiping up the mini player. Swipe the mini player sideways for next or previous.
+* Big cover (or a spinning vinyl, see Settings), title, artists, seek bar, shuffle, previous, play, next and repeat.
+* Scrolling up shrinks the header and shows the synced lyrics card, then the queue. Tap a lyric line to jump to it. Lyrics can also go full screen.
+* The radio button adds similar songs to the queue.
+
+### Song menu
+Long press any song for: *Putar berikutnya*, *Tambah ke antrian*, *Tambah lagu mirip ke antrian*, *Buka album*, *Buka artis* and *Bagikan* (shares a web link).
+
+### Settings
+* Theme: light, dark or system.
+* Player style: square cover or vinyl. Lyric size: small, medium or large.
+* Autoplay similar songs when the queue ends.
+* **Hemat data**: smaller covers and no preloading of the next song.
+* Clear the image cache, and the app version.
+
+---
+
+## 3. Playback
+
+* **HLS audio**, the same streams the web plays.
+* **Preload**: the next song starts loading before the current one ends, so songs follow each other without a gap. Off with *Hemat data*.
+* **Start and stall**: a song starts after about one second of audio has arrived. After a stall it waits for a few seconds of audio, so a weak signal does not stop and start every second.
+* **Network drops** (v1.1.4): if the connection breaks, the song tries again on its own for about 2.5 minutes and continues from where it stopped. After that, Play reloads it from the same spot.
+* Not added yet: notification and lock screen controls.
+
+---
+
+## 4. Offline & Cache
+
+* **Catalog**: shown from the phone at once, and downloaded again only when the catalog changes on the server.
+* **Covers and photos**: kept on the phone after the first view, in the size the screen needs.
+* **Lyrics**: every opened lyric is saved, so it shows again without a connection.
+* **No connection**: a banner says the server cannot be reached. The cached catalog, covers and saved lyrics keep working; features that need the server wait until it is back.
+* **Maintenance**: when Lament is under maintenance, the app shows a maintenance screen with the message from the team instead of empty pages. See [Maintenance Mode](/docs/operations/maintenance).
+
+---
+
+## 5. Project Layout
+
+```text
+lament_mobile/lib
+├── main.dart          app start, theme, splash
+├── core/              data, playback, theme
+│   ├── api_service    catalog, search, lyrics, cache
+│   ├── now_playing    player, queue, preload, retry
+│   ├── panel          player sheet that follows the finger
+│   └── theme          colors, fonts, text scale
+├── models/            Track
+├── providers/         settings saved on the phone
+├── screens/           home, cari (Browse), library, detail, player, lyrics, queue, settings, splash
+└── widgets/           cover, mini player, song menu, vinyl, shared parts
+```
+
+### Sizes
+Layouts are written in **u**, where `1u = screen width / 222`. The whole app keeps the same proportions on any phone. Text is scaled by `0.78` and icons by `0.85` so they land at normal app sizes. Colors and fonts (Space Grotesk for titles, DM Sans for body) match the web.
+
+### Building
+```bash
+flutter pub get
+flutter build apk --release --split-per-abi
+flutter build apk --release                # universal APK
+```
+Release builds need the project's build settings, passed with `--dart-define-from-file`. Ask a maintainer for them; they are not in the repository.
