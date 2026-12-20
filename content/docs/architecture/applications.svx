@@ -45,7 +45,7 @@ The CLI that adds every song to Lament. Full flow in [Scraper Architecture](/doc
 
 ## 4. Mobile Client (`lament-mobile`)
 
-Mobile application built with **Flutter** and **Dart**. Android is released (v1.1.4, APKs on [GitHub Releases](https://github.com/lamentfm/lament-mobile/releases)); iOS has not been built yet.
+Mobile application built with **Flutter** and **Dart**. Android is released (v1.1.4, APKs on [GitHub Releases](https://github.com/lamentfm/lament-mobile/releases)); iOS has not been built yet. Screens, playback and offline use are covered in [Mobile App](/docs/architecture/mobile).
 
 ### Key Features
 * **Catalog Sync**: Shows the saved catalog at once and downloads it again only when the catalog changes.
