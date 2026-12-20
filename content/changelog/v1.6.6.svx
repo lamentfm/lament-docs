@@ -1,0 +1,26 @@
+---
+title: "v1.6.6 - Playback Recovers After Network Drops & Lament Android v1.1.4"
+date: "2026-12-20"
+version: "v1.6.6"
+---
+
+# v1.6.6 - Playback Recovers After Network Drops & Lament Android v1.1.4
+
+> [!NOTE]
+> **Patch Release**: a song that stops because the connection dropped now continues by itself from where it stopped, on the web and on Android. Lament Android v1.1.4 installs over v1.1.3 without uninstalling; saved data on the phone is kept.
+
+---
+
+## 1. Web (`lament`)
+
+- **Resumes after a network drop**: when the player gives up after a long drop, it reloads the song at the last position, by itself for about 2.5 minutes, at once when the browser is back online, or when Play is pressed.
+- **No more endless spinner**: a song whose track list failed to load is reloaded instead of waiting forever.
+
+---
+
+## 2. Mobile App (`lament-mobile`) v1.1.4
+
+Download: [github.com/lamentfm/lament-mobile/releases/tag/v1.1.4](https://github.com/lamentfm/lament-mobile/releases/tag/v1.1.4)
+
+- **Resumes after a network drop**: the song continues by itself once the connection is back, for about 2.5 minutes. After that, Play reloads it from the last position. Before, only Previous or Next could start it again.
+- **Fewer stutters on a weak signal**: after a stall the app waits for a few seconds of audio before playing again, so it no longer stops and starts every second. Starting a song takes about the same time as before.
