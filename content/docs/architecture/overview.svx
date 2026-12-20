@@ -21,7 +21,7 @@ Rather than a monolithic codebase, Lament is decoupled into specialized reposito
 | `lament-api` | Edge REST Backend | Hono, Cloudflare Workers, Turso LibSQL, R2 | Dual-layer auth, ETag caching, HLS manifests, maintenance flags |
 | `lament-scrapper` | Ingestion Pipeline | Node.js, Bun, `yt-dlp`, `sharp`, Spotify, Last.fm, Deezer, iTunes | Audio extraction without re-encoding, image optimization, LRC parsing |
 | `lament-docs` | Documentation App | SvelteKit, Svelte 5, MDsveX | Complete developer reference, architecture specs, and API contracts |
-| `lament-mobile` | Mobile Client | Flutter, Dart | Native iOS and Android player with offline cache support |
+| `lament-mobile` | Mobile Client | Flutter, Dart | Android player with offline cache support (iOS not built yet) |
 | `lament-admin` | Management Portal | SvelteKit, Tailwind CSS | Content management, client key administration, and analytics |
 | `calibrate` | Lyric Alignment Tool | Python, `stable-whisper`, FFmpeg | Forced-alignment AI model for re-syncing misaligned LRC lyrics |
 
@@ -36,7 +36,7 @@ The browser and client apps never communicate directly with the core database or
 The scraper pipeline extracts raw audio streams (`.m4a` AAC / Opus `.webm`) directly from YouTube sources via `yt-dlp`. Audio is wrapped in native containers without lossy re-encoding to prevent transcoding generational loss.
 
 ### 3. Edge-First HLS Delivery
-Audio files are split into HLS segments (`.ts`) and manifests (`.m3u8`) hosted on Cloudflare R2 object storage (`cdn.lament.rynds.my.id`). Direct unauthorized hotlinking is blocked at the Cloudflare edge via WAF Referer validation rules.
+Audio files are split into HLS segments (`.ts`) and manifests (`.m3u8`) hosted on Cloudflare R2 object storage (`cdn.lament.rynds.my.id`).
 
 ### 4. Distributed State & Caching
 Metadata resides in Turso LibSQL (SQLite at the edge), while high-frequency read requests leverage LRU in-memory caches and HTTP ETag validation (`304 Not Modified`).
