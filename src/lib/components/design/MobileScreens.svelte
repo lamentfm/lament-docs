@@ -246,7 +246,7 @@
 							<div class="r"><span>Hemat data</span><span class="sw"><i></i></span></div>
 							<div class="h">Penyimpanan</div>
 							<div class="r"><span>Hapus cache</span><span class="b95 mu">48 MB</span></div>
-							<div class="r"><span>Versi</span><span class="b95 mu">1.1.5</span></div>
+							<div class="r"><span>Versi</span><span class="b95 mu">1.1.6</span></div>
 						</div>
 						<div class="toast"><Check size={11} /><span>Cache dihapus</span></div>
 					{/if}
