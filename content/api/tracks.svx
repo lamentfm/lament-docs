@@ -70,8 +70,9 @@ flowchart TD
     Req["GET /tracks/:id/recommendations"] --> Lang["1. Classify the current track: Indonesian or Western"]
     Lang --> Score["2. Score every other ready track"]
     Score --> Exclude["3. Drop the current track and the ?exclude= ids"]
-    Exclude --> Sort["4. Order by score DESC, then RANDOM()"]
-    Sort --> Mix["5. Mix 3 of the same language : 1 of the other"]
+    Exclude --> Sort["4. Order by score plus a random 0 to 3 points"]
+    Sort --> Cap["5. Keep at most 2 tracks per artist"]
+    Cap --> Mix["6. Mix 3 of the same language : 1 of the other"]
 ```
 
 ### Score
@@ -82,6 +83,8 @@ flowchart TD
 | Shares an artist | `4` |
 | Same album | `2` |
 | Popularity | `play_count x 0.02`, max `2` |
+
+The random points change the order on every call, so genre matches mix in with tracks by the same artist. Features count toward the cap, and the current track's artists start at one, so the list holds at most one more of their tracks.
 
 ### Parameters
 
