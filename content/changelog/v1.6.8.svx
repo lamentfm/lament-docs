@@ -1,0 +1,29 @@
+---
+title: "v1.6.8 - Lament Android v1.1.6: Shuffle That Actually Shuffles"
+date: "2026-12-21"
+version: "v1.6.8"
+---
+
+# v1.6.8 - Lament Android v1.1.6: Shuffle That Actually Shuffles
+
+> [!NOTE]
+> **Patch Release**: shuffle and autoplay no longer stay on one artist. Lament Android v1.1.6 installs over v1.1.5 without uninstalling; saved data on the phone is kept.
+
+---
+
+## Mobile App (`lament-mobile`) v1.1.6
+
+Download: [github.com/lamentfm/lament-mobile/releases/tag/v1.1.6](https://github.com/lamentfm/lament-mobile/releases/tag/v1.1.6)
+
+- **Shuffle works**: the shuffle button only changed its color before; songs still played in list order, and the Library order follows the order songs were added, one artist after another. Shuffle now reorders the songs after the current one, and turning it off restores the original order.
+- **Spotify-style spread**: each artist's songs are spaced evenly through the list from a random start, then any two left side by side are pulled apart. Used by the shuffle button, the Library shuffle, similar songs and random songs.
+- **Next on the last song**: it used to replay the same song. It now adds similar songs (or random ones) and moves on.
+- **No repeats in autoplay**: songs already played are not suggested again.
+
+## API (`lament-api`)
+
+- **Recommendations**: one artist could fill the list (17 of 20 for an Ariana Grande song), so autoplay went back and forth between the same artists. The order now gets a random 0 to 3 points per call, each artist is kept to 2 tracks, and the current track's artists to 1 more. See [Track Recommendations](/api/tracks#track-recommendations).
+
+## Web App (`lament`)
+
+- **Shuffle**: spreads each artist evenly before separating neighbours, the same as the app.
