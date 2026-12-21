@@ -45,14 +45,14 @@ The CLI that adds every song to Lament. Full flow in [Scraper Architecture](/doc
 
 ## 4. Mobile Client (`lament-mobile`)
 
-Mobile application built with **Flutter** and **Dart**. Android is released (v1.1.4, APKs on [GitHub Releases](https://github.com/lamentfm/lament-mobile/releases)); iOS has not been built yet. Screens, playback and offline use are covered in [Mobile App](/docs/architecture/mobile).
+Mobile application built with **Flutter** and **Dart**. Android is released (v1.1.5, APKs on [GitHub Releases](https://github.com/lamentfm/lament-mobile/releases)); iOS has not been built yet. Screens, playback and offline use are covered in [Mobile App](/docs/architecture/mobile).
 
 ### Key Features
 * **Catalog Sync**: Shows the saved catalog at once and downloads it again only when the catalog changes.
 * **Offline Caching**: Covers, the catalog and every opened lyric are stored on the device. A banner shows when the server cannot be reached.
 * **Lyric-first Browse**: *Langsung ke reff* cards play a song from its most repeated lyric line; search also matches lyric snippets.
 * **Cover-tinted Pages**: The player, album and artist pages take the dominant cover color.
-* **Audio**: The next track is preloaded. Notification and lock screen controls are not added yet.
+* **Audio**: The next track is preloaded. Playback keeps going with the screen off, recovers by itself after network drops, and has notification and lock screen controls.
 
 ---
 
