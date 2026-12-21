@@ -8,7 +8,7 @@ order: 4
 Lament for Android is a Flutter app (`lament-mobile`) that plays the same catalog as the web. Every screen is shown in HTML, at the app's own sizes, on the [Design](/design#mobile-app) page.
 
 > [!NOTE]
-> Android only for now (v1.1.5). There is no iOS build yet. Lament has no accounts, so the app has no sign in, likes or playlists. Play history and settings stay on the phone.
+> Android only for now (v1.1.6). There is no iOS build yet. Lament has no accounts, so the app has no sign in, likes or playlists. Play history and settings stay on the phone.
 
 ---
 
@@ -80,7 +80,8 @@ Long press any song for: *Putar berikutnya*, *Tambah ke antrian*, *Tambah lagu m
 * **Screen off** (v1.1.5): while a song plays, the app runs as a media playback service and keeps the CPU and WiFi awake, so the phone's battery saver does not cut its connection. Paused = everything is released.
 * **Network drops**: the buffered audio keeps playing. If the connection is still gone when it runs out, the song tries again on its own until it plays or you press Pause, and retries at once when the phone is back online. It always continues from the last second played.
 * **Stalls**: a song that waits for data for more than 15 seconds without an error is reloaded from the same spot.
-* **End of the list**: similar songs are added from the server; if none come back, random songs from the catalog follow. With autoplay off, the song stops and goes back to 0:00.
+* **Shuffle** (v1.1.6): each artist's songs are spread evenly through the list, the way Spotify shuffles, so one artist never plays twice in a row unless it fills more than half the list. Turning shuffle off goes back to the original order.
+* **End of the list**: similar songs are added from the server, skipping songs already played; if none come back, random songs from the catalog follow. Next on the last song does the same. With autoplay off, the song stops and goes back to 0:00.
 * **Controls**: play, pause, next, previous and seek from the notification and the lock screen.
 
 ---
