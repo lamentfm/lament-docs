@@ -1,0 +1,23 @@
+---
+title: "v1.6.7 - Lament Android v1.1.5: Music Keeps Playing With the Screen Off"
+date: "2026-12-21"
+version: "v1.6.7"
+---
+
+# v1.6.7 - Lament Android v1.1.5: Music Keeps Playing With the Screen Off
+
+> [!NOTE]
+> **Patch Release**: songs no longer stop after the screen turns off, even on a good connection. Lament Android v1.1.5 installs over v1.1.4 without uninstalling; saved data on the phone is kept.
+
+---
+
+## Mobile App (`lament-mobile`) v1.1.5
+
+Download: [github.com/lamentfm/lament-mobile/releases/tag/v1.1.5](https://github.com/lamentfm/lament-mobile/releases/tag/v1.1.5)
+
+- **Plays with the screen off**: the app now runs as a media playback service while a song plays. Before, the phone's battery saver cut the app's connection a short while after the screen went off, so the song stopped once the buffer ran out and retries could not get through.
+- **Retries until it plays**: after a network drop the song keeps trying until it plays or Pause is pressed, and tries again at once when the phone is back online.
+- **Stalled songs reload**: a song that waits for data for more than 15 seconds is reloaded from the same spot.
+- **Continues from the last second**: a reloaded song no longer starts again from 0:00.
+- **No more stopping at the end**: when the list ends and no similar songs come back, random songs from the catalog follow. Play on a finished song starts it again.
+- **Notification permission**: asked once on Android 13 and newer, for the playback controls.
