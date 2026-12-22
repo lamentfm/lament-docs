@@ -10,7 +10,7 @@ order: 5
 | Task | How |
 |---|---|
 | Add a song | `npm run add "Artist - Title"` (add `dry-run` to check first) |
-| Add a song that is only on YouTube (edits, remixes) | `npm run add "Artist A, Artist B - Title \| <YouTube URL>"`: uses that exact audio. Metadata comes from Deezer when the first artist has that song, otherwise the title and artists as typed, with the video thumbnail as cover and no album |
+| Add a song that is only on YouTube (edits, remixes) | `npm run add "Artist A, Artist B - Title \| <YouTube URL>"`: uses that exact audio. Metadata comes from Deezer when the first artist has that song, otherwise the title and artists as typed, with the video thumbnail cropped to a square as cover and no album |
 | Find a track ID | `npm run lookup "title or artist"` |
 | Replace audio with a specific video | `npm run rescrape:audio track-id <ID> url "<YT Music URL>" force` |
 | Edit title, artist, album, cover or duration | Admin panel, **Tracks**, edit the row |
