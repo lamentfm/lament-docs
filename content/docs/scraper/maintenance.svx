@@ -17,6 +17,7 @@ order: 5
 | Rename a track from the CLI | `npm run repair:title <ID> "New Title"` |
 | Move tracks to their studio album | `npm run repair:album <ID> [<ID> ...]` (report), then add `apply` |
 | Re-sync lyrics for one song | `venv\Scripts\python lrclib_sync.py --track-id <ID>` (in `calibrate`) |
+| Use a specific LRCLIB entry | `venv\Scripts\python lrclib_sync.py --track-id <ID> --lrclib-id <N>` |
 | Restore the previous lyrics | `venv\Scripts\python lrclib_sync.py --restore <ID>` |
 | Fill missing artist photos | `npm run backfill:artists` (report), then `npm run backfill:artists apply` |
 | Refetch specific artist photos | `npm run backfill:artists only "Artist A,Artist B" apply` |
