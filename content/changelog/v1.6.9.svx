@@ -28,4 +28,6 @@ Download: [github.com/lamentfm/lament-mobile/releases/tag/v1.1.7](https://github
 - **Hometown Glory** (Adele): the lyrics used the timing of the shorter single edit, so they ran about a minute ahead of the album version. They now use an album-length LRCLIB entry.
 - **Always** (Isak Danielson): lyrics moved about 1.7 seconds earlier to match the vocals.
 - **Diamonds**: a cover titled "Diamonds in the Sky" had been added instead of the Rihanna original. The original is in the catalog and the cover was removed.
+- **Original versions**: seven songs were session, live, acoustic, extended or cover versions, for example "Without You - BBC Session" by Oh Wonder, which also played quieter than the rest. They were replaced by the studio originals. Remixes and DJ edits stay.
+- **Square covers**: songs that are only on YouTube took the 16:9 video thumbnail as their cover. The scraper now crops it to the centre square, and the 8 covers that were not square were fixed.
 - **`lrclib_sync.py --lrclib-id`**: writes a chosen LRCLIB entry when the automatic pick has the right duration but the wrong timing. See [Lyrics](/docs/media/lyrics).
