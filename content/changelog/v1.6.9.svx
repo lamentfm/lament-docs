@@ -1,0 +1,31 @@
+---
+title: "v1.6.9 - Lament Android v1.1.7: Clean Skips and Fresh Lyrics"
+date: "2026-12-22"
+version: "v1.6.9"
+---
+
+# v1.6.9 - Lament Android v1.1.7: Clean Skips and Fresh Lyrics
+
+> [!NOTE]
+> **Patch Release**: skipping several songs no longer plays the intro twice, fixed lyrics now reach the phone, and web search gets *Play next*. Lament Android v1.1.7 installs over v1.1.6 without uninstalling; saved data on the phone is kept.
+
+---
+
+## Mobile App (`lament-mobile`) v1.1.7
+
+Download: [github.com/lamentfm/lament-mobile/releases/tag/v1.1.7](https://github.com/lamentfm/lament-mobile/releases/tag/v1.1.7)
+
+- **Fast skipping**: pressing Next several times in a row (say from song 1 to song 5) played the first seconds of the last song, then started it again from the beginning. A skipped song that was still loading was taken for a dropped connection and retried. It is now ignored, so only the song you land on plays.
+- **Fresh lyrics**: lyrics were saved on the phone forever, so a re-synced song kept its old timing on phones that had opened it. Saved lyrics are now dropped when the catalog changes (or after **Purge Cache**) and downloaded again when each song plays. Lyrics saved by v1.1.6 and earlier are not used after the update.
+
+## Web App (`lament`)
+
+- **Play next from search**: each song in the search results has a *Play next* button (on hover with a mouse, always visible on touch screens). Search stays open, so several songs can be lined up.
+- **Queue notices** such as "plays next" now show above the search window instead of behind it.
+
+## Catalog & Lyrics
+
+- **Hometown Glory** (Adele): the lyrics used the timing of the shorter single edit, so they ran about a minute ahead of the album version. They now use an album-length LRCLIB entry.
+- **Always** (Isak Danielson): lyrics moved about 1.7 seconds earlier to match the vocals.
+- **Diamonds**: a cover titled "Diamonds in the Sky" had been added instead of the Rihanna original. The original is in the catalog and the cover was removed.
+- **`lrclib_sync.py --lrclib-id`**: writes a chosen LRCLIB entry when the automatic pick has the right duration but the wrong timing. See [Lyrics](/docs/media/lyrics).
