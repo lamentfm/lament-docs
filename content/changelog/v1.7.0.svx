@@ -1,0 +1,51 @@
+---
+title: "v1.7.0 - Lament Android v1.1.8: Even Volume and Cleaner Metadata"
+date: "2026-12-23"
+version: "v1.7.0"
+---
+
+# v1.7.0 - Lament Android v1.1.8: Even Volume and Cleaner Metadata
+
+> [!NOTE]
+> **Minor Release**: every song now plays at about the same volume on the web and on Android, and the catalog's titles and albums were cleaned up. Lament Android v1.1.8 installs over v1.1.7 without uninstalling; saved data on the phone is kept.
+
+---
+
+## Volume Leveling
+
+Songs were mastered at very different levels, from about -14 to -5 LUFS, so some played much quieter than the rest. Every song's loudness is now measured and stored in `tracks.loudness`, and the players turn songs louder than -12 LUFS down to that level. Quieter songs are not boosted. See [Volume Leveling](/docs/media/audio#volume-leveling).
+
+- **API (`lament-api`)**: track responses include `loudness`.
+- **Web App (`lament`)**: the player applies it on top of your own volume (not on iOS Safari, which ignores page volume).
+- **Mobile App (`lament-mobile`) v1.1.8**: the player applies it too. Download: [github.com/lamentfm/lament-mobile/releases/tag/v1.1.8](https://github.com/lamentfm/lament-mobile/releases/tag/v1.1.8)
+- **Scraper (`lament-scrapper`)**: measures loudness when a song is added, re-scraped or repaired.
+
+## Web Fixes
+
+- **Lyrics**: lyrics of songs that sing the title twice in one line (43 songs, such as Good Life and Halo) got stuck loading. They show and follow the song again. The mobile app was not affected.
+- **500 error after an update**: opening the site while a new version was going live could show a 500 error that stayed until a hard reload. Now a normal reload is enough, and browsers that were stuck load normally again.
+
+## Tests
+
+The web app and the API now have automated tests (`npm test`), including the two bugs fixed in this release: lyrics that sing the title twice and artist order. The Android app tests were updated and all pass. See [Project Structure](/docs/development/project-structure#tests).
+
+## Errors & Setup
+
+- When the API cannot be reached, the site shows a clear "service unavailable" page instead of an empty home page or "not found".
+- The API answers 404 for albums and artists that do not exist and 400 for broken input, and no longer sends internal error details.
+- The web app and the API check their configuration at startup and name anything missing.
+- New `npm run db:seed` for a local demo catalog. See [Database](/docs/development/database#local-demo-data).
+
+## Catalog
+
+- **Clean titles**: labels such as "- Remastered", "(2011 Remaster)", "- Radio Edit" and "- From "a film"" were removed from 16 song titles. The recordings stay the same.
+- **Albums**: 53 songs that had no album got their studio album. Songs released only as singles still have none.
+- **Split albums merged**: 15 albums that appeared twice (for example "Meteora" and "Meteora (Bonus Edition)") are now one.
+- **Album titles**: edition labels such as "(Deluxe)", "(Expanded Edition)" and "[Remastered]" were removed from 31 album titles. Re-releases with their own name, such as Taylor's Version, keep it.
+- **Artist order**: songs with several artists list them in the order they were credited (before, the order could change).
+
+## Scraper (`lament-scrapper`)
+
+- **Better album matching**: a leading "The" in the artist name and "(feat. ...)" or "(with ...)" in the title no longer stop Deezer from finding the studio album.
+- **Audio from a file**: `npm run add "Artist - Title | <YouTube URL> | <file>"` and `rescrape:audio track-id <ID> file "<file>"` take audio from a file on disk, such as a WAV from the artist. It is still converted for streaming like every other song. See [Maintenance](/docs/scraper/maintenance).
+- **`repair:album <ID>=<Deezer track ID>`**: uses the album of a chosen Deezer track when the search misses it. See [Maintenance](/docs/scraper/maintenance).
