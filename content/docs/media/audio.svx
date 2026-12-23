@@ -25,6 +25,19 @@ To prevent quality degradation caused by double lossy encoding (such as re-encod
 
 ---
 
+## Volume Leveling
+
+Songs are mastered at very different levels: in the catalog they range from about -14 to -5 LUFS. Without leveling, a quiet song after a loud one sounds broken.
+
+1. **Measure**: when a song is added, re-scraped or repaired, the scraper reads its integrated loudness with FFmpeg's `ebur128` filter and stores it in `tracks.loudness`.
+2. **Level**: the web and Android players turn every song louder than -12 LUFS down to -12 LUFS, on top of the user's own volume. Quieter songs are never boosted, so nothing clips.
+3. **Unmeasured songs** count as -8.5 LUFS, a typical song.
+
+> [!NOTE]
+> iOS Safari ignores the volume set by a web page, so songs are not leveled there.
+
+---
+
 ## Track Playback & Recommendation Engine
 
 ```mermaid
