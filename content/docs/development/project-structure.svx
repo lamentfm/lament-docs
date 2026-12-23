@@ -97,3 +97,11 @@ lament-scrapper/
 ├── schema.sql                  # Local database schema copy
 └── package.json                # Dependencies and dev scripts
 ```
+
+## Tests
+
+| Repository | Command | What it checks |
+|---|---|---|
+| `lament` | `npm test` | Lyrics that sing the title twice, volume leveling, shuffle spread, cover sizes, config check, the error page when the API is down (Vitest) |
+| `lament-api` | `npm test` | Access rules, artist order, loudness, lyric parsing, 404 and 400 answers, config check (Vitest, on an in-memory database loaded with the demo data, never the real database) |
+| `lament-mobile` | `flutter test` | Cover sizes, chorus detection, shuffle spread, cover tint |
