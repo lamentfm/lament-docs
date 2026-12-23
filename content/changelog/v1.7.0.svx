@@ -38,14 +38,14 @@ The web app and the API now have automated tests (`npm test`), including the two
 
 ## Catalog
 
-- **Clean titles**: labels such as "- Remastered", "(2011 Remaster)", "- Radio Edit" and "- From "a film"" were removed from 16 song titles. The recordings stay the same.
+- **Clean titles**: labels such as `- Remastered`, `(2011 Remaster)`, `- Radio Edit` and `- From "a film"` were removed from 16 song titles. The recordings stay the same.
 - **Albums**: 53 songs that had no album got their studio album. Songs released only as singles still have none.
 - **Split albums merged**: 15 albums that appeared twice (for example "Meteora" and "Meteora (Bonus Edition)") are now one.
-- **Album titles**: edition labels such as "(Deluxe)", "(Expanded Edition)" and "[Remastered]" were removed from 31 album titles. Re-releases with their own name, such as Taylor's Version, keep it.
+- **Album titles**: edition labels such as `(Deluxe)`, `(Expanded Edition)` and `[Remastered]` were removed from 31 album titles. Re-releases with their own name, such as Taylor's Version, keep it.
 - **Artist order**: songs with several artists list them in the order they were credited (before, the order could change).
 
 ## Scraper (`lament-scrapper`)
 
-- **Better album matching**: a leading "The" in the artist name and "(feat. ...)" or "(with ...)" in the title no longer stop Deezer from finding the studio album.
+- **Better album matching**: a leading "The" in the artist name and `(feat. ...)` or `(with ...)` in the title no longer stop Deezer from finding the studio album.
 - **Audio from a file**: `npm run add "Artist - Title | <YouTube URL> | <file>"` and `rescrape:audio track-id <ID> file "<file>"` take audio from a file on disk, such as a WAV from the artist. It is still converted for streaming like every other song. See [Maintenance](/docs/scraper/maintenance).
 - **`repair:album <ID>=<Deezer track ID>`**: uses the album of a chosen Deezer track when the search misses it. See [Maintenance](/docs/scraper/maintenance).
