@@ -79,6 +79,7 @@ Core table for music tracks, audio formats, bitrates, and anti-duplication IDs.
 | `cover_url` | TEXT | NULL | Track cover artwork URL |
 | `cover_source` | TEXT | NULL | Artwork provider source |
 | `duration` | INTEGER | NULL | Duration in seconds |
+| `loudness` | REAL | NULL | Integrated loudness in LUFS, measured by the scraper; the players turn louder songs down |
 | `bitrate` | INTEGER | NULL | Source audio bitrate (e.g. `160`) |
 | `format` | TEXT | NULL | Audio container format (`m4a`, `webm`) |
 | `status` | TEXT | DEFAULT 'ready' | Ingestion status (`pending`, `ready`, `failed`) |
@@ -267,3 +268,13 @@ cd lament-api
 bun run db:push
 ```
 
+## Local Demo Data
+
+`npm run db:seed` fills a local database (`local.db`) with a small demo catalog: four made-up artists, two albums, eight songs and two lyrics. Run it again any time for a clean copy. It only writes to local databases, so it can never touch production.
+
+```bash
+cd lament-api
+npm run db:seed
+```
+
+The demo data lives in `src/scripts/seed-data.ts`; edit it freely. The API tests load the same data.
