@@ -1,0 +1,92 @@
+---
+title: Components
+description: Konvensi komponen, state management pakai Svelte 5 Runes, dan komponen UI di Lament.
+section: Development
+---
+
+## Svelte 5 Runes Architecture
+
+Semua frontend Lament (`lament`, `lament-docs`, `lament-admin`) pakai **Svelte 5**, dan reactivity-nya ditulis eksplisit dengan Runes.
+
+### 1. Component Props with `$props()`
+
+Props diambil dengan destructuring yang diberi type:
+
+```svelte
+<script lang="ts">
+  let { 
+    title, 
+    artist, 
+    duration,
+    isPlaying = false 
+  }: { 
+    title: string; 
+    artist: string; 
+    duration: number;
+    isPlaying?: boolean;
+  } = $props();
+</script>
+```
+
+### 2. Local State with `$state()`
+
+State ditulis eksplisit dan bisa langsung diubah, tanpa store `writable`:
+
+```svelte
+<script lang="ts">
+  let currentTime = $state(0);
+  let isMuted = $state(false);
+</script>
+```
+
+### 3. Derived Computations with `$derived()`
+
+Nilainya otomatis dihitung ulang kalau dependency-nya berubah:
+
+```svelte
+<script lang="ts">
+  let formattedTime = $derived(
+    `${Math.floor(currentTime / 60)}:${String(Math.floor(currentTime % 60)).padStart(2, '0')}`
+  );
+</script>
+```
+
+---
+
+## UI Component Library
+
+Komponen UI dasar ada di `src/lib/components/ui/` dan dibuat dengan Tailwind CSS v4.
+
+| Komponen | Path | Deskripsi |
+| --- | --- | --- |
+| `Button` | `ui/Button.svelte` | Button dengan varian primary, secondary, dan ghost |
+| `Badge` | `ui/Badge.svelte` | Badge status untuk tag format (misalnya `HLS`, `AAC`, `FLAC`) |
+| `Logo` | `ui/Logo.svelte` | Logo SVG, bisa dipakai di ukuran apa pun |
+| `Input` | `ui/Input.svelte` | Input form lengkap dengan focus style |
+| `Dialog` | `ui/Dialog.svelte` | Modal yang sudah accessible |
+
+---
+
+## Iconography
+
+Icon diambil dari **Lucide Svelte**:
+
+```svelte
+<script lang="ts">
+  import { Play, Pause, SkipForward, Volume2 } from 'lucide-svelte';
+</script>
+
+<button class="p-2 text-text-primary hover:text-accent">
+  <Play size={20} />
+</button>
+```
+
+---
+
+## Design System Integration
+
+Semua komponen pakai CSS token dari `src/routes/layout.css`:
+
+- **Colors**: `var(--color-accent)`, `var(--color-surface-1)`, `var(--color-text-primary)`
+- **Border Radii**: `var(--radius-sm)`, `var(--radius-md)`, `var(--radius-lg)`
+- **Animations**: `var(--transition-fast)`, `var(--transition-normal)`
