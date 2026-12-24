@@ -1,0 +1,27 @@
+---
+title: Database & Media Backups
+description: Cara backup dan restore database LibSQL dan file media di Cloudflare R2.
+section: Operations
+---
+
+## Database Backups (Turso LibSQL)
+
+Turso sudah punya backup point-in-time otomatis. Kalau mau export snapshot sendiri:
+
+```bash
+cd lament-scrapper
+bun run backup
+```
+
+Hasilnya file SQL dump di storage lokal.
+
+---
+
+## Object Storage Synchronization
+
+Untuk backup file media dari Cloudflare R2 ke lokal, pakai S3 sync dari AWS CLI:
+
+```bash
+aws s3 sync s3://lament-media ./backup-media \
+  --endpoint-url https://<account_id>.r2.cloudflarestorage.com
+```
