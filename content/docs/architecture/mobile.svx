@@ -8,7 +8,7 @@ order: 4
 Lament for Android is a Flutter app (`lament-mobile`) that plays the same catalog as the web. Every screen is shown in HTML, at the app's own sizes, on the [Design](/design#mobile-app) page.
 
 > [!NOTE]
-> Android only for now (v1.1.8). There is no iOS build yet. Lament has no accounts, so the app has no sign in, likes or playlists. Play history and settings stay on the phone.
+> Android only for now (v1.1.9). There is no iOS build yet. Lament has no accounts, so the app has no sign in, likes or playlists. Play history and settings stay on the phone.
 
 ---
 
@@ -23,8 +23,11 @@ Download the APK from [GitHub Releases](https://github.com/lamentfm/lament-mobil
 | `lament-vX.Y.Z-x86_64.apk` | Emulators and x86 devices |
 | `lament-vX.Y.Z-universal.apk` | Any device, largest file |
 
-* **Updating**: install the new APK over the old one, no uninstall. Songs played, settings and the cached catalog are kept. Use the same file type as before.
-* **Checking a download**: every release has a `SHA256SUMS.txt`.
+* **Updating** (v1.1.9): a banner above the mini player shows when a new version is out. Tap *Update*; the first time, Android asks you to allow installs from Lament. Songs played, settings and the cached catalog are kept.
+* **Automatic download**: with that permission given, Android 12 or newer downloads the next versions on its own over WiFi. The app then tries to install them when you leave it with no song playing. If the phone does not allow that, the banner stays and one tap on *Pasang* opens Android's confirmation.
+* **Xiaomi, Redmi and POCO**: the permission screen shows a warning with a countdown of about 10 seconds, and every update needs a tap to confirm.
+* **v1.1.8 and older**: install the new APK over the old one by hand once, no uninstall. Use the same file type as before.
+* **Checking a download**: every release has a `SHA256SUMS.txt`. In-app updates are checked against it automatically.
 
 ---
 
@@ -68,7 +71,7 @@ Long press any song for: *Putar berikutnya*, *Tambah ke antrian*, *Tambah lagu m
 * Player style: square cover or vinyl. Lyric size: small, medium or large.
 * Autoplay similar songs when the queue ends.
 * **Hemat data**: smaller covers and no preloading of the next song.
-* Clear the image cache, and the app version.
+* Clear the image cache, and the app version. Tap the version to check for an update.
 
 ---
 
@@ -107,7 +110,8 @@ lament_mobile/lib
 │   ├── api_service    catalog, search, lyrics, cache
 │   ├── now_playing    player, queue, preload, retry
 │   ├── panel          player sheet that follows the finger
-│   └── theme          colors, fonts, text scale
+│   ├── theme          colors, fonts, text scale
+│   └── updater        new versions from GitHub Releases
 ├── models/            Track
 ├── providers/         settings saved on the phone
 ├── screens/           home, cari (Browse), library, detail, player, lyrics, queue, settings, splash
@@ -123,4 +127,6 @@ flutter pub get
 flutter build apk --release --split-per-abi
 flutter build apk --release                # universal APK
 ```
+Attach the APKs to a GitHub release tagged `vX.Y.Z`, named as in the table above, together with `SHA256SUMS.txt`. The in-app updater finds them by those names. Every release must be signed with the same key, or phones refuse the update.
+
 Release builds need the project's build settings, passed with `--dart-define-from-file`. Ask a maintainer for them; they are not in the repository.
