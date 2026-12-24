@@ -1,0 +1,28 @@
+---
+title: "v1.7.1 - Lament Android v1.1.9: Updates Inside the App"
+date: "2026-12-25"
+version: "v1.7.1"
+---
+
+# v1.7.1 - Lament Android v1.1.9: Updates Inside the App
+
+> [!NOTE]
+> **Patch Release**: from this version on, Lament for Android finds and installs new versions by itself, so there is no need to go back to GitHub for every release. Lament Android v1.1.9 installs over v1.1.8 without uninstalling; saved data on the phone is kept.
+
+---
+
+## In-App Updates (`lament-mobile` v1.1.9)
+
+- **New version banner**: when a new release is out, a banner above the mini player offers it. Tap *Update* and the app downloads and installs the right APK for the phone.
+- **Automatic download**: once Android's install permission is given, phones with Android 12 or newer download new versions on their own, on WiFi only.
+- **Checked before installing**: the download must match the release's `SHA256SUMS.txt`, and Android refuses an APK signed with a different key.
+- **Check by hand**: tap *Versi* in Settings.
+
+See [Install & Update](/docs/architecture/mobile#1-install--update) for the steps and what to expect on Xiaomi phones.
+
+> [!IMPORTANT]
+> v1.1.8 and older cannot update themselves. Download v1.1.9 once from [github.com/lamentfm/lament-mobile/releases/tag/v1.1.9](https://github.com/lamentfm/lament-mobile/releases/tag/v1.1.9); later versions arrive in the app.
+
+## Player
+
+- The play and pause icon in the player is now white in the dark theme, matching the controls next to it.
