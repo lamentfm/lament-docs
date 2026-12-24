@@ -1,0 +1,24 @@
+---
+title: System Troubleshooting
+description: Cara mengatasi error CORS, koneksi database gagal, dan audio yang tidak bisa diputar.
+section: Operations
+---
+
+## Troubleshooting Guide
+
+### 1. CORS Preflight Failures (`Access-Control-Allow-Origin`)
+
+- **Gejala**: Browser kena error CORS blocked saat request ke API.
+- **Penyebab**: Domain client belum ada di environment variable `ALLOWED_ORIGINS`.
+- **Perbaikan**: Update `ALLOWED_ORIGINS` di config `lament-api` (misalnya `ALLOWED_ORIGINS=https://lament.rynds.my.id,http://localhost:5173`).
+
+### 2. Audio Playback Blocked (`403 Forbidden` on `.ts` segments)
+
+- **Gejala**: Player berhasil load manifest `.m3u8`, tapi segment `.ts`-nya gagal di-download.
+- **Penyebab**: Header `http.referer` kosong atau diblokir Cloudflare WAF.
+- **Perbaikan**: Pastikan domain client diizinkan di rule referer Cloudflare WAF (misalnya `lament.rynds.my.id` atau `localhost`).
+
+### 3. Turso Database Connection Limit (`E_DB`)
+
+- **Gejala**: API membalas error 500 `E_DB`.
+- **Perbaikan**: Pastikan `TURSO_AUTH_TOKEN` masih valid dan database-nya aktif.
