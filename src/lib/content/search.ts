@@ -1,11 +1,11 @@
-import type { SearchItem } from '$lib/types/docs';
+import type { Lang, SearchItem } from '$lib/types/docs';
 import { getAllDocPages } from './docs';
 import { getAllApiPages } from './api';
 
-export function buildSearchIndex(): SearchItem[] {
+export function buildSearchIndex(lang: Lang = 'en'): SearchItem[] {
 	const items: SearchItem[] = [];
 
-	const docPages = getAllDocPages();
+	const docPages = getAllDocPages(lang);
 	for (const page of docPages) {
 		items.push({
 			title: page.frontmatter.title,
@@ -17,7 +17,7 @@ export function buildSearchIndex(): SearchItem[] {
 		});
 	}
 
-	const apiPages = getAllApiPages();
+	const apiPages = getAllApiPages(lang);
 	for (const page of apiPages) {
 		items.push({
 			title: page.frontmatter.title,
