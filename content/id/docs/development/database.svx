@@ -1,0 +1,279 @@
+---
+title: Database Schema Reference
+description: Schema database Lament (LibSQL / Turso), lengkap per tabel dan per kolom.
+section: Development
+---
+
+## Engine & Connection
+
+Lament pakai **LibSQL** (SQLite versi edge) yang di-host di **Turso** (`@libsql/client`). Semua tabel dan relasinya ada di `schema.sql`.
+
+---
+
+## Complete Table Specifications
+
+### 1. `artists` (Artist Metadata)
+
+Profil artis dan asal gambarnya.
+
+| Kolom | Tipe | Constraint | Deskripsi |
+| --- | --- | --- | --- |
+| `id` | TEXT | PRIMARY KEY | UUID unik artis (misalnya `art_3d8e1f`) |
+| `name` | TEXT | NOT NULL | Nama tampilan artis |
+| `slug` | TEXT | UNIQUE, NOT NULL | Slug aman untuk URL (misalnya `tulus`) |
+| `image_url` | TEXT | NULL | URL gambar CDN yang sudah diproses |
+| `image_source` | TEXT | NULL | Penanda provider sumber (`lastfm`, `deezer`, `spotify`) |
+| `created_at` | TEXT | DEFAULT CURRENT_TIMESTAMP | Waktu data dibuat |
+| `updated_at` | TEXT | DEFAULT CURRENT_TIMESTAMP | Waktu perubahan terakhir |
+
+---
+
+### 2. `albums` (Album Collections)
+
+Data album dan artis pemiliknya.
+
+| Kolom | Tipe | Constraint | Deskripsi |
+| --- | --- | --- | --- |
+| `id` | TEXT | PRIMARY KEY | UUID unik album |
+| `artist_id` | TEXT | FOREIGN KEY (artists.id) | ID artis utama |
+| `title` | TEXT | NOT NULL | Judul album |
+| `slug` | TEXT | NOT NULL | Slug aman untuk URL |
+| `cover_url` | TEXT | NULL | URL CDN cover album |
+| `cover_source` | TEXT | NULL | provider sumber gambar cover |
+| `year` | INTEGER | NULL | Tahun rilis |
+| `type` | TEXT | NOT NULL | Jenis koleksi (`album`, `ep`, `single`) |
+| `description` | TEXT | NULL | Catatan deskripsi album |
+| `created_at` | TEXT | DEFAULT CURRENT_TIMESTAMP | Waktu data dibuat |
+| `updated_at` | TEXT | DEFAULT CURRENT_TIMESTAMP | Waktu perubahan terakhir |
+
+---
+
+### 3. `categories` (Genres & Tags)
+
+Kategori dan genre musik.
+
+| Kolom | Tipe | Constraint | Deskripsi |
+| --- | --- | --- | --- |
+| `id` | TEXT | PRIMARY KEY | UUID unik kategori |
+| `name` | TEXT | NOT NULL | Nama tampilan kategori (misalnya `Indie Pop`) |
+| `slug` | TEXT | UNIQUE, NOT NULL | Slug aman untuk URL |
+| `created_at` | TEXT | DEFAULT CURRENT_TIMESTAMP | Waktu data dibuat |
+
+---
+
+### 4. `tracks` (Core Audio Catalog)
+
+Tabel utama: isi track, format audio, bitrate, dan ID untuk mencegah duplikat.
+
+| Kolom | Tipe | Constraint | Deskripsi |
+| --- | --- | --- | --- |
+| `id` | TEXT | PRIMARY KEY | UUID unik track |
+| `artist_id` | TEXT | NOT NULL, FK (artists.id) | ID artis utama |
+| `album_id` | TEXT | NULL, FK (albums.id) | ID album induk |
+| `title` | TEXT | NOT NULL | Judul track |
+| `slug` | TEXT | NOT NULL | Slug aman untuk URL |
+| `original_id` | TEXT | UNIQUE | ID anti-duplikat (`yt_<id>` atau ID Spotify) |
+| `provider_url` | TEXT | NULL | URL sumber asli |
+| `audio_url` | TEXT | NOT NULL | Penunjuk playlist HLS (`hls:<track_id>`) |
+| `cover_url` | TEXT | NULL | URL cover track |
+| `cover_source` | TEXT | NULL | provider sumber artwork |
+| `duration` | INTEGER | NULL | Durasi dalam detik |
+| `loudness` | REAL | NULL | Integrated loudness dalam LUFS, diukur oleh scraper; player menurunkan lagu yang lebih keras |
+| `bitrate` | INTEGER | NULL | Bitrate audio sumber (misalnya `160`) |
+| `format` | TEXT | NULL | Format container audio (`m4a`, `webm`) |
+| `status` | TEXT | DEFAULT 'ready' | Status ingestion (`pending`, `ready`, `failed`) |
+| `source` | TEXT | DEFAULT 'youtube' | provider sumber ingestion |
+| `created_at` | TEXT | DEFAULT CURRENT_TIMESTAMP | Waktu data dibuat |
+| `updated_at` | TEXT | DEFAULT CURRENT_TIMESTAMP | Waktu perubahan terakhir |
+
+---
+
+### 5. `lyrics` (Timed & Plain Lyrics)
+
+Lirik LRC bertimestamp, termasuk versi terjemahannya.
+
+| Kolom | Tipe | Constraint | Deskripsi |
+| --- | --- | --- | --- |
+| `id` | TEXT | PRIMARY KEY | UUID unik lirik |
+| `track_id` | TEXT | NOT NULL, FK (tracks.id CASCADE) | ID track terkait |
+| `language` | TEXT | DEFAULT 'en' | Kode bahasa ISO (`en`, `id`, `jp`) |
+| `variant` | TEXT | DEFAULT 'original' | Jenis varian (`original`, `synced`, `translated`, `romanized`) |
+| `content` | TEXT | NOT NULL | Konten LRC raw dengan tag timestamp |
+| `created_at` | TEXT | DEFAULT CURRENT_TIMESTAMP | Waktu data dibuat |
+
+---
+
+### 6. `track_categories` (Track-Category Junction)
+
+Relasi many-to-many antara track dan kategori.
+
+| Kolom | Tipe | Constraint | Deskripsi |
+| --- | --- | --- | --- |
+| `track_id` | TEXT | PK, FK (tracks.id CASCADE) | ID track terkait |
+| `category_id` | TEXT | PK, FK (categories.id CASCADE) | ID kategori terkait |
+
+---
+
+### 7. `track_artists` (Track-Artist Collaborations)
+
+Relasi many-to-many antara track dan artis featuring.
+
+| Kolom | Tipe | Constraint | Deskripsi |
+| --- | --- | --- | --- |
+| `track_id` | TEXT | PK, FK (tracks.id CASCADE) | ID track terkait |
+| `artist_id` | TEXT | PK, FK (artists.id CASCADE) | ID artis featuring |
+
+---
+
+### 8. `clients` (API Credentials)
+
+API key tiap client dan level aksesnya.
+
+| Kolom | Tipe | Constraint | Deskripsi |
+| --- | --- | --- | --- |
+| `id` | TEXT | PRIMARY KEY | UUID client |
+| `name` | TEXT | NOT NULL | Nama aplikasi client |
+| `contact` | TEXT | NULL | Email atau akun kontak pemilik |
+| `key_hash` | TEXT | UNIQUE, NOT NULL | Hash SHA-256 dari API key |
+| `is_active` | INTEGER | DEFAULT 1 | Flag aktif (`1` aktif, `0` nonaktif) |
+| `created_at` | TEXT | DEFAULT CURRENT_TIMESTAMP | Waktu dibuat |
+| `updated_at` | TEXT | DEFAULT CURRENT_TIMESTAMP | Waktu update terakhir |
+
+---
+
+### 9. `playlists` (User & Curated Playlists)
+
+Playlist yang dibuat user atau admin.
+
+| Kolom | Tipe | Constraint | Deskripsi |
+| --- | --- | --- | --- |
+| `id` | TEXT | PRIMARY KEY | UUID unik playlist |
+| `title` | TEXT | NOT NULL | Judul playlist |
+| `description` | TEXT | NULL | Teks ringkasan playlist |
+| `user_id` | TEXT | NOT NULL | ID user pemilik |
+| `cover_url` | TEXT | NULL | URL gambar cover playlist |
+| `created_at` | TEXT | DEFAULT CURRENT_TIMESTAMP | Waktu dibuat |
+
+---
+
+### 10. `playlist_tracks` (Playlist Track Association)
+
+Isi tiap playlist.
+
+| Kolom | Tipe | Constraint | Deskripsi |
+| --- | --- | --- | --- |
+| `playlist_id` | TEXT | PK, FK (playlists.id CASCADE) | UUID playlist |
+| `track_id` | TEXT | PK, FK (tracks.id CASCADE) | UUID track |
+| `added_at` | TEXT | DEFAULT CURRENT_TIMESTAMP | Waktu track ditambahkan |
+
+---
+
+### 11. `requests` (Legacy, unused)
+
+> [!NOTE]
+> Fitur request lagu dihapus di v1.5.1, jadi tidak ada aplikasi, halaman admin, atau route API yang memakainya lagi. Tabel kosongnya masih ada di database dan bisa dihapus nanti.
+
+Dulu isinya request lagu dari user.
+
+| Kolom | Tipe | Constraint | Deskripsi |
+| --- | --- | --- | --- |
+| `id` | TEXT | PRIMARY KEY | UUID request |
+| `query` | TEXT | NOT NULL | Query pencarian (misalnya `Tulus - Monokrom`) |
+| `status` | TEXT | DEFAULT 'pending' | Status ingestion (`pending`, `done`, `rejected`) |
+| `metadata` | TEXT | NULL | Payload JSON tambahan request |
+| `created_at` | TEXT | DEFAULT CURRENT_TIMESTAMP | Waktu dikirim |
+
+---
+
+### 12. `maintenance` (Circuit Breaker State)
+
+On/off maintenance mode untuk seluruh sistem.
+
+| Kolom | Tipe | Constraint | Deskripsi |
+| --- | --- | --- | --- |
+| `id` | TEXT | PRIMARY KEY DEFAULT 'global' | ID singleton global |
+| `lament` | INTEGER | DEFAULT 0 | Flag maintenance frontend web (`1` menyala, `0` mati) |
+| `lament_api` | INTEGER | DEFAULT 0 | Flag maintenance Edge API (`1` menyala, `0` mati) |
+| `description` | TEXT | DEFAULT '' | Alasan maintenance yang ditampilkan ke client |
+| `updated_at` | TEXT | NULL | Waktu perubahan terakhir |
+
+---
+
+---
+
+### 13. `system_meta` (System State & Catalog Versioning)
+
+Key-value untuk metadata sistem, termasuk versi katalog yang dipakai auto-sync.
+
+| Kolom | Tipe | Constraint | Deskripsi |
+| --- | --- | --- | --- |
+| `key` | TEXT | PRIMARY KEY | Key config (misalnya `catalog_version`) |
+| `value` | TEXT | NOT NULL | Nilai yang disimpan (misalnya timestamp Unix) |
+| `updated_at` | TEXT | DEFAULT CURRENT_TIMESTAMP | Waktu update versi terakhir |
+
+---
+
+### 14. `lyrics_fts` (FTS5 Full-Text Search Virtual Table)
+
+Inverted index supaya mencari lirik selesai di bawah 100ms.
+
+| Kolom | Tipe | Constraint | Deskripsi |
+| --- | --- | --- | --- |
+| `track_id` | TEXT | UNINDEXED | Referensi ID track terkait |
+| `content` | TEXT | Di-index FTS5 | Isi lirik yang sudah ditokenisasi untuk pencarian `MATCH` |
+
+---
+
+## Database Indexes
+
+Ada 11 index B-Tree supaya query di edge tetap cepat:
+
+- `idx_lyrics_track_id`: index di `lyrics(track_id)`, untuk mengambil lirik satu track.
+- `idx_tracks_status_created`: index gabungan di `tracks(status, created_at DESC)`, untuk pagination katalog.
+- `idx_tracks_title`: index B-Tree di `tracks(title)`, untuk mencari judul.
+- `idx_tracks_status_title`: index gabungan di `tracks(status, title)`, untuk filter track yang aktif.
+- `idx_tracks_play_count`: index di `tracks(play_count DESC)`, untuk most played dan trending.
+- `idx_artists_name`: index di `artists(name)`, untuk mencari nama artis.
+- `idx_albums_title`: index di `albums(title)`, untuk mencari judul album.
+- `idx_track_artists_artist`: index di `track_artists(artist_id)`, untuk mencari semua track dari satu artis.
+- `idx_track_artists_track`: index di `track_artists(track_id)`, untuk mencari semua artis di satu track.
+- `idx_track_categories_cat`: index di `track_categories(category_id)`, untuk filter per kategori.
+- `idx_track_categories_track`: index di `track_categories(track_id)`, untuk tahu genre satu track.
+
+---
+
+## Automated Database Triggers
+
+Sync-nya dikerjakan trigger SQLite di database, jadi tidak perlu script manual atau cron job:
+
+### Lyrics FTS5 Synchronization
+- `lyrics_ai`: `AFTER INSERT ON lyrics` &rarr; Otomatis menambahkan lirik baru ke `lyrics_fts`.
+- `lyrics_au`: `AFTER UPDATE ON lyrics` &rarr; Meng-update entri yang cocok di `lyrics_fts`.
+- `lyrics_ad`: `AFTER DELETE ON lyrics` &rarr; Menghapus entri yang cocok dari `lyrics_fts`.
+
+### Catalog Version Auto-Bump (Auto-Sync)
+- `tracks_catalog_ai`: `AFTER INSERT ON tracks` &rarr; Menaikkan `catalog_version` di `system_meta`.
+- `tracks_catalog_au`: `AFTER UPDATE ON tracks` &rarr; Menaikkan `catalog_version` di `system_meta`.
+- `tracks_catalog_ad`: `AFTER DELETE ON tracks` &rarr; Menaikkan `catalog_version` di `system_meta`.
+
+---
+
+## Migrations & Local Schema Push
+
+Kirim update skema ke database Turso:
+
+```bash
+cd lament-api
+bun run db:push
+```
+
+## Local Demo Data
+
+`npm run db:seed` mengisi database lokal (`local.db`) dengan katalog demo kecil: empat artis fiktif, dua album, delapan lagu, dan dua lirik. Jalankan lagi kapan saja untuk salinan yang bersih. Command ini hanya menulis ke database lokal, jadi tidak akan pernah menyentuh production.
+
+```bash
+cd lament-api
+npm run db:seed
+```
+
+Data demo ada di `src/scripts/seed-data.ts`; silakan ubah sesukamu. Test API me-load data yang sama.
