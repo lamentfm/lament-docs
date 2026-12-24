@@ -1,0 +1,48 @@
+---
+title: Scraper Troubleshooting
+description: Error yang sering muncul di scraper, cara mengatasi bot detection YouTube, dan solusi lainnya.
+section: Scraper
+---
+
+## Common Issues & Solutions
+
+### 1. YouTube IP Rate Limiting (`HTTP 429 Too Many Requests`)
+
+- **Gejala**: `yt-dlp` gagal dengan pesan `Sign in to confirm you’re not a bot`.
+- **Solusi**: Export `cookies.txt` yang baru dari browser ke `lament-scrapper/cookies.txt`, atau tambahkan `--cookies cookies.txt` di CLI.
+
+### 2. Missing FFmpeg HLS Binary
+
+- **Gejala**: Muncul `ffmpeg: command not found` saat membuat segment.
+- **Solusi**: Pastikan FFmpeg sudah ter-install dan ada di PATH (`sudo apt install ffmpeg` atau `brew install ffmpeg`).
+
+### 3. Missing Last.fm Artist Photos
+
+- **Gejala**: `image_url` artis isinya null.
+- **Solusi**: Isi `LASTFM_API_KEY` di `.env` dan jalankan `bun run refresh-image:artists`.
+
+### 4. `No studio audio within ±3s`
+
+- **Gejala**: Track ditolak, dan error-nya menampilkan kandidat dari YouTube Music beserta selisih durasinya.
+- **Penyebab**: Yang ditemukan hanya music video, versi live, atau versi alternatif. Bisa juga durasi acuannya dari edit yang berbeda.
+- **Solusi**: Cek kandidatnya di error atau `rescrape_report.csv`. Kalau ada versi studio yang benar, tentukan manual atau coba lagi nanti. Jangan longgarkan batas ±3 detik, karena versi yang salah membuat lirik tidak sync.
+
+### 5. `npm warn Unknown cli config "--title"` (PowerShell)
+
+- **Gejala**: Flag tidak terbaca dan muncul `Pick a target: ...`.
+- **Penyebab**: npm di PowerShell menelan `--` dan semua yang ada setelahnya.
+- **Solusi**: Tulis flag sebagai kata biasa: `npm run rescrape:audio title "Sisa Rasa"`, `npm run add "Artist - Title" dry-run`.
+
+### 6. `UnicodeEncodeError` / garbled titles from `yt-dlp` on Windows
+
+- **Penyebab**: `yt-dlp` menulis output cp1252 di console Windows.
+- **Solusi**: Sudah diatasi: scraper menjalankan `yt-dlp` dengan `PYTHONUTF8=1`. Kalau masih muncul, update `yt-dlp`.
+
+### 7. `HTTP Error 403: Forbidden` when downloading audio
+
+- **Penyebab**: `yt-dlp` bawaannya sudah terlalu lama untuk player YouTube yang sekarang. Bukan masalah cookies, karena tanpa cookies pun error-nya sama.
+- **Solusi**: update binary-nya, lalu jalankan lagi command-nya:
+  ```bash
+  bin\yt-dlp.exe -U
+  ```
+  `yt-dlp` akan memberi warning kalau umurnya sudah lebih dari 90 hari. Update tiap kali warning itu muncul.
