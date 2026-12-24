@@ -1,0 +1,167 @@
+---
+title: Albums
+description: Daftar album, data halaman album beserta daftar lagunya, pilihan acak, jumlah album, dan management album.
+section: Albums
+---
+
+## Album Object
+
+```json
+{
+  "id": "9c4b2a10-1e2f-4a3b-8c5d-6e7f8a9b0c1d",
+  "artist_id": "a3d8e1f0-2b4c-4d6e-8f0a-1b2c3d4e5f60",
+  "artist": "Tulus",
+  "title": "Manusia",
+  "slug": "manusia",
+  "year": 2022,
+  "type": "album",
+  "description": null,
+  "cover_source": "deezer",
+  "images": [ ... ],
+  "updated_at": "2026-12-19 07:30:56",
+  "created_at": "2024-01-15 08:00:00"
+}
+```
+
+`artist` adalah nama artis album. Lihat [Images](/id/api/overview#images) untuk array `images`.
+
+---
+
+## List Albums
+
+```http
+GET /albums?limit=20&offset=0
+```
+
+### Query Parameters
+
+| Parameter | Tipe | Default | Deskripsi |
+| --- | --- | --- | --- |
+| `limit` | integer | tidak ada | `1` sampai `100`. Album diurutkan berdasarkan tahun, terbaru dulu. |
+| `offset` | integer | `0` | Jumlah item yang dilewati, dipakai bersama `limit` |
+| `q` | string | tidak ada | Judul mengandung teks ini. Mengembalikan semua yang cocok, tanpa pagination. |
+
+Tanpa `limit`, endpoint ini mengembalikan **semua** album dalam satu array (di-cache selama 1 jam).
+
+---
+
+## Get Album
+
+```http
+GET /albums/:id
+```
+
+Object album beserta lagu-lagunya.
+
+### Response (`200 OK`)
+
+```json
+{
+  "id": "9c4b2a10-1e2f-4a3b-8c5d-6e7f8a9b0c1d",
+  "artist": "Tulus",
+  "title": "Manusia",
+  "year": 2022,
+  "type": "album",
+  "images": [ ... ],
+  "tracks": [
+    {
+      "id": "3f1c2a9e-7b4d-4c1e-9a2f-5d8e6b7c1a20",
+      "title": "Jatuh Suka",
+      "duration": 224,
+      "artists": [ { "id": "a3d8e1f0-...", "name": "Tulus" } ],
+      "audio_url": "https://cdn.lament.rynds.my.id/hls/3f1c2a9e-7b4d-4c1e-9a2f-5d8e6b7c1a20/playlist.m3u8",
+      "images": [ ... ]
+    }
+  ]
+}
+```
+
+- `tracks` adalah lagu album itu yang ada di Lament, rilis terbaru dulu. Tidak ada nomor track.
+- Id yang tidak dikenal mengembalikan `200` dengan `null`.
+
+---
+
+## Random Albums
+
+```http
+GET /albums/random?limit=10
+```
+
+Pilihan yang tetap sama sepanjang hari. `limit`: default `10`, `1` sampai `100`.
+
+---
+
+## Count Albums
+
+```http
+GET /albums/count
+```
+
+```json
+{ "total": 85 }
+```
+
+---
+
+## Create, Update, Delete (Master Only)
+
+```http
+POST   /albums
+PUT    /albums/:id
+DELETE /albums/:id
+```
+
+Body untuk `POST` dan `PUT`:
+
+| Field | Default kalau tidak diisi |
+| --- | --- |
+| `title` | `Unknown Album` |
+| `artist_id` | Dicari atau dibuat dari `artist_name` |
+| `artist_name` | tidak ada |
+| `slug` | Dibuat dari `title` |
+| `cover_url` | tidak ada |
+| `year` (atau `release_year`) | Tahun sekarang |
+| `type` | `album` |
+| `description` | tidak ada |
+
+`POST` mengembalikan `201` dengan `{ "id": "..." }`. `PUT` dan `DELETE` mengembalikan `{ "s": 1 }`. `DELETE` juga menghapus file cover. Ketiganya menaikkan versi katalog.
+
+---
+
+## Refresh Album Cover (Master Only)
+
+```http
+POST /refresh-image/albums/:id
+```
+
+Mencari `<artist> <album title>`, upload cover pertama yang ditemukan, dan menghapus yang lama.
+
+### Request Body
+
+```json
+{ "provider": "deezer" }
+```
+
+Body wajib ada, meskipun isinya `{}`.
+
+### Response (`200 OK`)
+
+```json
+{
+  "success": true,
+  "id": "9c4b2a10-1e2f-4a3b-8c5d-6e7f8a9b0c1d",
+  "old_url": "https://cdn.lament.rynds.my.id/images/albums/old.jpg",
+  "new_url": "https://cdn.lament.rynds.my.id/images/albums/new.jpg",
+  "source": "deezer"
+}
+```
+
+---
+
+## Refresh Track Cover (Master Only)
+
+```http
+POST /refresh-image/tracks/:id
+```
+
+Body dan response-nya sama dengan versi album, dengan pencarian `<artist> <track title>`.
