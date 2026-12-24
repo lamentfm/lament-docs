@@ -1,0 +1,35 @@
+---
+title: "v1.6.4 - Lament Android v1.1.2 & Cover Lebih Tajam"
+date: "2026-12-19"
+version: "v1.6.4"
+---
+
+# v1.6.4 - Lament Android v1.1.2 & Cover Lebih Tajam
+
+> [!NOTE]
+> **Patch Release**: Lament Android v1.1.2 menampilkan cover lebih tajam dan me-load-nya lebih cepat. Tinggal install di atas v1.1.1 tanpa uninstall, data di HP tetap aman.
+
+---
+
+## 1. Mobile App (`lament-mobile`) v1.1.2
+
+Download: [github.com/lamentfm/lament-mobile/releases/tag/v1.1.2](https://github.com/lamentfm/lament-mobile/releases/tag/v1.1.2)
+
+- **Cover lebih tajam**: daftar lagu, Home, dan mini player tidak lagi menampilkan cover buram.
+- **Gambar lebih cepat**: menu tekan lama langsung menampilkan cover, dan wheel Jelajahi me-load gambar yang lebih ringan.
+- **Search bar lebih besar**.
+- **Library**: index huruf di kanan dihapus; daftar memakai lebar penuh.
+
+---
+
+## 2. Katalog
+
+- Cover track yang tersimpan dalam resolusi rendah sekarang memakai gambar yang sama dalam 1000px.
+- Track baru mendapat cover 1000px saat ditambahkan.
+
+---
+
+## 3. Docs
+
+- API reference mencantumkan ukuran gambar yang sebenarnya (640, 300, dan 64).
+- Halaman Storage, Scraper Architecture, Pipeline, dan Applications ditulis ulang supaya sesuai dengan susunan sekarang.
