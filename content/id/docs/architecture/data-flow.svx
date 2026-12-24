@@ -1,0 +1,57 @@
+---
+title: Data Flow
+description: Perjalanan data di Lament, dari lagu masuk, request API, sampai audio diputar lewat HLS.
+section: Architecture
+---
+
+## Ingestion Flow
+
+Urutan scraper saat memproses lagu:
+
+```mermaid
+flowchart TD
+    Metadata["1. Search Spotify / Last.fm / Deezer / iTunes for Metadata"] --> Match["2. Match YouTube Audio Source"]
+    Match --> Extract["3. Direct yt-dlp Audio Extraction (Opus/AAC)"]
+    Extract --> HLS["4. FFmpeg HLS Packaging (.m3u8 + .ts)"]
+    HLS --> Visual["5. Fetch Spotify / Last.fm / Deezer / iTunes Visual Assets"]
+    Visual --> Sharp["6. Process WebP Image Variants via sharp"]
+    Sharp --> Lyrics["7. Fetch Synced LRC & Plain Lyrics"]
+    Lyrics --> R2["8. Upload HLS Audio & WebP Artwork to R2"]
+    R2 --> LibSQL["9. Insert Track Record into LibSQL Database"]
+```
+
+---
+
+## Request Flow
+
+Yang terjadi saat orang buka web Lament:
+
+```mermaid
+flowchart TD
+    Browser["Client Browser"] -->|"Sends Request"| Proxy["SvelteKit Server Route (+server.ts)"]
+    Proxy -->|"Injects x-api-key / X-Master-Key"| API["Hono Edge API (Cloudflare Workers)"]
+    API --> LibSQL["Turso LibSQL (Data)"]
+    API --> LRU["In-Memory Cache (LRU)"]
+    API --> R2["Cloudflare R2 (Files)"]
+```
+
+Yang perlu diingat:
+
+- Browser **tidak pernah** berkomunikasi langsung dengan `lament-api`.
+- Credential (`x-api-key` / `X-Master-Key`) ditambahkan di server oleh proxy route SvelteKit.
+- Endpoint yang di-cache divalidasi pakai HTTP ETag (`304 Not Modified`).
+
+---
+
+## Audio Streaming Flow
+
+```mermaid
+flowchart TD
+    Player["Browser HLS.js"] -->|1. GET /api/stream/track_id/playlist.m3u8| Proxy["SvelteKit Server Proxy"]
+    Proxy -->|2. Forward Request| API["Hono Edge API"]
+    API -->|3. Fetch Manifest| R2["Cloudflare R2 Storage"]
+    R2 -->|4. Return Manifest| Player
+    Player -->|5. Fetch .ts Segmentts| CDN["Cloudflare Edge CDN"]
+```
+
+`HLS.js` yang mengurus fetch segment, buffer audio, dan playback tanpa jeda.
