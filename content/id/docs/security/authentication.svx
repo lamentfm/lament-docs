@@ -1,0 +1,53 @@
+---
+title: Authentication & Authorization
+description: Cara kerja auth di Lament, dari client key, master key, sampai middleware MasterOnly.
+section: Security
+---
+
+## Dual-Layer Security Model
+
+Auth di Lament ada dua lapis, supaya akses client terpisah dari perubahan katalog oleh admin.
+
+```mermaid
+flowchart TD
+    Client["Client App (Web / Mobile)"] -->|"Header: x-api-key"| AuthMW["authMiddleware (Client Hash Check)"]
+    Admin["Master Admin / Scraper"] -->|"Header: X-Master-Key"| MasterMW["MasterOnly Middleware"]
+    AuthMW --> CatalogAPI["Public Catalog API Endpoints"]
+    MasterMW --> AdminAPI["Administrative & Scraper Endpoints"]
+```
+
+---
+
+## 1. Client Authorization (`x-api-key` / `Authorization: Bearer <key>`)
+
+Dipakai aplikasi client (proxy web SvelteKit dan aplikasi mobile Flutter) untuk akses endpoint katalog (`/tracks`, `/artists`, `/albums`, `/search`, `/lyrics`). Client key **read-only**: bisa lihat katalog, tapi tidak bisa mengubahnya.
+
+- **Header Option 1**: `x-api-key: <client_api_key>`
+- **Header Option 2**: `Authorization: Bearer <client_api_key>`
+
+Key yang kosong atau salah dibalas `401`. Kalau client key dipakai untuk menulis, dibalas `403`. Key dibuat dan dicabut di halaman **Clients** di admin.
+
+---
+
+## 2. Master Authorization (`X-Master-Key`)
+
+Dipakai untuk operasi admin (`/clients`, PUT `/maintenance`, `/refresh-image/*`, ingestion scraper).
+
+- **Header**: `X-Master-Key: <master_secret>`
+
+Yang dilakukan backend (middleware `MasterOnly`):
+1. Baca header `X-Master-Key`.
+2. Bandingkan dengan `process.env.MASTER_KEY` pakai HMAC SHA-256 constant-time.
+3. Kalau tidak cocok, balas `401 Unauthorized` (`{"error": "Unauthorized: Master access required"}`).
+
+---
+
+## 3. Public Routes (No Auth)
+
+Path ini tidak butuh auth:
+
+- `GET /` (Status sistem)
+- `GET /health` (Health check)
+- `GET /ping` (Ping)
+- `GET /maintenance` (Status maintenance publik)
+- `GET /stream/:id/:segment` (URL segment audio yang divalidasi dengan token)
