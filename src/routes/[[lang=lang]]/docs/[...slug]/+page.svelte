@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { PageData } from './$types';
-	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
+	import { href, isActive, t } from '$lib/i18n';
 	import DocsPrevNext from '$lib/components/docs/DocsPrevNext.svelte';
 	import DocsTableOfContents from '$lib/components/docs/DocsTableOfContents.svelte';
 	// import { copyCodeBlocks } from '$lib/actions/copyCodeBlocks';
@@ -11,9 +11,6 @@
 	let { data }: { data: PageData } = $props();
 	let ContentComponent = $derived(data.component);
 
-	function isActive(slug: string): boolean {
-		return page.url.pathname === `/docs/${slug}`;
-	}
 </script>
 
 <svelte:head>
@@ -28,7 +25,7 @@
 	<aside
 		class="api-sidebar sticky top-16 hidden h-[calc(100vh-4rem)] w-64 shrink-0 overflow-y-auto border-r border-surface-2 md:block"
 	>
-		<nav class="px-3 py-4" aria-label="Docs navigation">
+		<nav class="px-3 py-4" aria-label={t('Docs navigation')}>
 			{#each data.sections as section (section.slug)}
 				<div class="mb-6">
 					<h4 class="mb-2 px-2 text-sm font-semibold tracking-wider text-text-primary uppercase">
@@ -38,13 +35,11 @@
 						{#each section.pages as docPage (docPage.slug)}
 							<li>
 								<a
-									href={resolve(`/docs/${docPage.slug}`)}
-									class="flex items-center gap-2 rounded-sm px-3 py-1.5 text-sm transition-colors {isActive(
-										docPage.slug
-									)
+									href={resolve(href(`/docs/${docPage.slug}`) as '/')}
+									class="flex items-center gap-2 rounded-sm px-3 py-1.5 text-sm transition-colors {isActive(`/docs/${docPage.slug}`)
 										? 'bg-accent-glow  font-medium text-accent'
 										: 'text-text-secondary hover:bg-surface-1 hover:text-text-primary'}"
-									aria-current={isActive(docPage.slug) ? 'page' : undefined}
+									aria-current={isActive(`/docs/${docPage.slug}`) ? 'page' : undefined}
 								>
 									{docPage.frontmatter.title}
 								</a>
@@ -73,13 +68,16 @@
 				{/if}
 			</header>
 
-			<article
-				class="prose prose-sm max-w-none md:prose-base dark:prose-invert prose-headings:text-text-primary prose-p:text-text-secondary prose-a:text-accent hover:prose-a:text-accent-hover prose-blockquote:border-surface-3 prose-blockquote:text-text-muted prose-strong:text-text-primary prose-code:text-accent prose-code:before:content-none prose-code:after:content-none prose-pre:border-surface-2 prose-pre:bg-surface-1 prose-pre:text-[15px] prose-pre:leading-relaxed prose-li:text-text-secondary prose-th:text-text-primary prose-td:text-text-secondary"
-			>
-				{#if ContentComponent}
-					<ContentComponent />
-				{/if}
-			</article>
+			<!-- Callouts and diagrams are rewritten in place, so replace the whole article. -->
+			{#key ContentComponent}
+				<article
+					class="prose prose-sm max-w-none md:prose-base dark:prose-invert prose-headings:text-text-primary prose-p:text-text-secondary prose-a:text-accent hover:prose-a:text-accent-hover prose-blockquote:border-surface-3 prose-blockquote:text-text-muted prose-strong:text-text-primary prose-code:text-accent prose-code:before:content-none prose-code:after:content-none prose-pre:border-surface-2 prose-pre:bg-surface-1 prose-pre:text-[15px] prose-pre:leading-relaxed prose-li:text-text-secondary prose-th:text-text-primary prose-td:text-text-secondary"
+				>
+					{#if ContentComponent}
+						<ContentComponent />
+					{/if}
+				</article>
+			{/key}
 
 			<DocsPrevNext prev={data.prev} next={data.next} />
 		</div>
