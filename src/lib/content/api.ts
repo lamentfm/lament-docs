@@ -1,4 +1,5 @@
-import type { ApiDocPage, ApiSection, MDModule, ApiEndpointFrontmatter } from '$lib/types/docs';
+import type { ApiDocPage, ApiSection, MDModule, ApiEndpointFrontmatter, Lang } from '$lib/types/docs';
+import { toIdPath } from '$lib/i18n';
 
 const SECTION_ORDER: Record<string, number> = {
 	overview: 0,
@@ -55,12 +56,18 @@ function parseFrontmatter(raw: unknown): Partial<ApiEndpointFrontmatter> {
 	}
 }
 
-let cachedApiPages: ApiDocPage[] | null = null;
+const cachedApiPages: Partial<Record<Lang, ApiDocPage[]>> = {};
 
-function parseApiModules(): ApiDocPage[] {
-	if (cachedApiPages) return cachedApiPages;
+function parseApiModules(lang: Lang): ApiDocPage[] {
+	const cached = cachedApiPages[lang];
+	if (cached) return cached;
 
 	const modules = import.meta.glob('/content/api/**/*.{md,svx}', {
+		eager: true,
+		query: '?raw',
+		import: 'default'
+	}) as Record<string, string>;
+	const translations = import.meta.glob('/content/id/api/**/*.{md,svx}', {
 		eager: true,
 		query: '?raw',
 		import: 'default'
@@ -72,7 +79,11 @@ function parseApiModules(): ApiDocPage[] {
 		const filepathClean = filepath.replace('?raw', '');
 		const relative = filepathClean.replace('/content/api/', '').replace(/\.(md|svx)$/, '');
 		const slug = relative;
-		const metadata = parseFrontmatter(rawContent);
+		// English sets the structure; a translation only overrides the fields it has.
+		const metadata = {
+			...parseFrontmatter(rawContent),
+			...(lang === 'id' && parseFrontmatter(translations[toIdPath(filepathClean)]))
+		};
 
 		const frontmatter: ApiEndpointFrontmatter = {
 			title: metadata.title ?? slugToTitle(slug),
@@ -92,16 +103,16 @@ function parseApiModules(): ApiDocPage[] {
 	}
 
 	pages.sort((a, b) => a.frontmatter.order - b.frontmatter.order);
-	cachedApiPages = pages;
+	cachedApiPages[lang] = pages;
 	return pages;
 }
 
-export function getAllApiPages(): ApiDocPage[] {
-	return parseApiModules();
+export function getAllApiPages(lang: Lang = 'en'): ApiDocPage[] {
+	return parseApiModules(lang);
 }
 
-export function getApiBySlug(slug: string): ApiDocPage | undefined {
-	return getAllApiPages().find((p) => p.slug === slug);
+export function getApiBySlug(slug: string, lang: Lang = 'en'): ApiDocPage | undefined {
+	return getAllApiPages(lang).find((p) => p.slug === slug);
 }
 
 export function getApiSections(): ApiSection[] {
@@ -115,8 +126,8 @@ export function getApiSections(): ApiSection[] {
 	}));
 }
 
-export function getApiNavigation(currentSlug: string) {
-	const allPages = getAllApiPages();
+export function getApiNavigation(currentSlug: string, lang: Lang = 'en') {
+	const allPages = getAllApiPages(lang);
 	const idx = allPages.findIndex((p) => p.slug === currentSlug);
 
 	return {
@@ -130,12 +141,14 @@ export function getFirstApiSlug(): string {
 	return pages.length > 0 ? pages[0].slug : 'overview';
 }
 
-const apiComponentModules = import.meta.glob('/content/api/**/*.{md,svx}', { eager: true }) as Record<string, MDModule>;
+const componentModules = import.meta.glob<MDModule>([
+	'/content/api/**/*.{md,svx}',
+	'/content/id/api/**/*.{md,svx}'
+]);
 
-export function getApiComponent(slug: string) {
+export async function getApiComponent(slug: string, lang: Lang = 'en') {
 	const page = getApiBySlug(slug);
 	if (!page) return null;
-	const loaderKey = Object.keys(apiComponentModules).find((k) => k.includes(page.slug));
-	const mod = loaderKey ? apiComponentModules[loaderKey] : null;
-	return mod ? mod.default : null;
+	const translated = lang === 'id' && componentModules[toIdPath(page.path)];
+	return (await (translated || componentModules[page.path])()).default;
 }
