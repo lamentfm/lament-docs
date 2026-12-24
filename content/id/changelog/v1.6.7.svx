@@ -1,0 +1,23 @@
+---
+title: "v1.6.7 - Lament Android v1.1.5: Musik Tetap Diputar Saat Layar Mati"
+date: "2026-12-21"
+version: "v1.6.7"
+---
+
+# v1.6.7 - Lament Android v1.1.5: Musik Tetap Diputar Saat Layar Mati
+
+> [!NOTE]
+> **Patch Release**: lagu tidak lagi berhenti setelah layar mati, bahkan di koneksi yang bagus. Lament Android v1.1.5 tinggal di-install di atas v1.1.4 tanpa uninstall, data di HP tetap aman.
+
+---
+
+## Mobile App (`lament-mobile`) v1.1.5
+
+Download: [github.com/lamentfm/lament-mobile/releases/tag/v1.1.5](https://github.com/lamentfm/lament-mobile/releases/tag/v1.1.5)
+
+- **Tetap diputar saat layar mati**: aplikasi sekarang berjalan sebagai service playback media selama lagu diputar. Sebelumnya, penghemat baterai HP memutus koneksi aplikasi tidak lama setelah layar mati, jadi lagu berhenti begitu buffer habis dan retry tidak bisa tembus.
+- **Mencoba lagi sampai berhasil**: setelah koneksi putus, lagu terus mencoba sampai diputar atau Pause ditekan, dan langsung mencoba lagi saat HP kembali online.
+- **Lagu yang macet di-load ulang**: lagu yang menunggu data lebih dari 15 detik di-load ulang dari titik yang sama.
+- **Lanjut dari detik terakhir**: lagu yang di-load ulang tidak lagi mulai dari 0:00.
+- **Tidak lagi berhenti di akhir**: saat daftar habis dan tidak ada lagu serupa, dilanjutkan lagu acak dari katalog. Menekan Play di lagu yang sudah selesai memulainya lagi.
+- **Izin notifikasi**: diminta sekali di Android 13 ke atas, untuk kontrol playback.
