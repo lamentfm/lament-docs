@@ -44,7 +44,7 @@ CLI untuk menambahkan semua lagu ke Lament. Alur lengkapnya ada di [Scraper Arch
 
 ## 4. Mobile Client (`lament-mobile`)
 
-Aplikasi mobile yang dibuat dengan **Flutter** dan **Dart**. Versi Android sudah rilis (v1.1.8, APK di [GitHub Releases](https://github.com/lamentfm/lament-mobile/releases)), versi iOS belum ada. Detail layar, playback, dan mode offline ada di [Mobile App](/id/docs/architecture/mobile).
+Aplikasi mobile yang dibuat dengan **Flutter** dan **Dart**. Versi Android sudah rilis (v1.1.9, APK di [GitHub Releases](https://github.com/lamentfm/lament-mobile/releases)), versi iOS belum ada. Detail layar, playback, dan mode offline ada di [Mobile App](/id/docs/architecture/mobile).
 
 ### Key Features
 * **Catalog Sync**: Katalog yang tersimpan langsung tampil, dan baru di-download lagi kalau ada perubahan.
