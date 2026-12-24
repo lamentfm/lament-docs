@@ -1,0 +1,51 @@
+---
+title: "v1.7.0 - Lament Android v1.1.8: Volume Merata dan Metadata Lebih Bersih"
+date: "2026-12-23"
+version: "v1.7.0"
+---
+
+# v1.7.0 - Lament Android v1.1.8: Volume Merata dan Metadata Lebih Bersih
+
+> [!NOTE]
+> **Minor Release**: semua lagu sekarang diputar dengan volume yang kurang lebih sama di web dan di Android, dan judul serta album di katalog sudah dirapikan. Lament Android v1.1.8 tinggal di-install di atas v1.1.7 tanpa uninstall, data di HP tetap aman.
+
+---
+
+## Volume Leveling
+
+Lagu di-master pada level yang sangat berbeda, dari sekitar -14 sampai -5 LUFS, jadi ada yang terdengar jauh lebih pelan dari yang lain. Sekarang loudness setiap lagu diukur dan disimpan di `tracks.loudness`, dan player menurunkan lagu yang lebih keras dari -12 LUFS ke level itu. Lagu yang lebih pelan tidak dinaikkan. Lihat [Volume Leveling](/id/docs/media/audio#volume-leveling).
+
+- **API (`lament-api`)**: response track menyertakan `loudness`.
+- **Web App (`lament`)**: player menerapkannya di atas volume yang kamu atur sendiri (tidak di iOS Safari, yang mengabaikan volume halaman).
+- **Mobile App (`lament-mobile`) v1.1.8**: player-nya juga menerapkannya. Download: [github.com/lamentfm/lament-mobile/releases/tag/v1.1.8](https://github.com/lamentfm/lament-mobile/releases/tag/v1.1.8)
+- **Scraper (`lament-scrapper`)**: mengukur loudness saat lagu ditambah, di-re-scrape, atau diperbaiki.
+
+## Perbaikan Web
+
+- **Lirik**: lirik lagu yang menyanyikan judulnya dua kali dalam satu baris (43 lagu, seperti Good Life dan Halo) macet saat di-load. Sekarang liriknya tampil dan mengikuti lagu lagi. Aplikasi mobile tidak terdampak.
+- **Error 500 setelah update**: membuka situs saat versi baru sedang diterbitkan bisa memunculkan error 500 yang bertahan sampai hard reload. Sekarang reload biasa sudah cukup, dan browser yang tersangkut kembali me-load dengan normal.
+
+## Test
+
+Aplikasi web dan API sekarang punya test otomatis (`npm test`), termasuk untuk dua bug yang diperbaiki di rilis ini: lirik yang menyanyikan judul dua kali dan urutan artis. Test aplikasi Android di-update dan semuanya lulus. Lihat [Project Structure](/id/docs/development/project-structure#tests).
+
+## Error & Setup
+
+- Saat API tidak bisa dijangkau, situs menampilkan halaman "layanan tidak tersedia" yang jelas, bukan home yang kosong atau "tidak ditemukan".
+- API menjawab 404 untuk album dan artis yang tidak ada dan 400 untuk input yang rusak, serta tidak lagi mengirim detail error internal.
+- Aplikasi web dan API mengecek config-nya saat mulai dan menyebutkan apa pun yang belum ada.
+- Baru: `npm run db:seed` untuk katalog demo lokal. Lihat [Database](/id/docs/development/database#local-demo-data).
+
+## Katalog
+
+- **Judul bersih**: label seperti `- Remastered`, `(2011 Remaster)`, `- Radio Edit`, dan `- From "a film"` dihapus dari 16 judul lagu. Rekamannya tetap sama.
+- **Album**: 53 lagu yang tidak punya album sekarang masuk ke album studionya. Lagu yang hanya dirilis sebagai single tetap tanpa album.
+- **Album terpisah digabung**: 15 album yang muncul dua kali (misalnya "Meteora" dan "Meteora (Bonus Edition)") sekarang jadi satu.
+- **Judul album**: label edisi seperti `(Deluxe)`, `(Expanded Edition)`, dan `[Remastered]` dihapus dari 31 judul album. Rilis ulang dengan nama sendiri, seperti Taylor's Version, tetap memakainya.
+- **Urutan artis**: lagu dengan beberapa artis mencantumkannya sesuai urutan kredit (sebelumnya urutannya bisa berubah).
+
+## Scraper (`lament-scrapper`)
+
+- **Matching album lebih baik**: "The" di depan nama artis dan `(feat. ...)` atau `(with ...)` di judul tidak lagi menghalangi Deezer menemukan album studionya.
+- **Audio dari file**: `npm run add "Artist - Title | <YouTube URL> | <file>"` dan `rescrape:audio track-id <ID> file "<file>"` mengambil audio dari file di disk, seperti WAV dari artisnya. Audionya tetap dikonversi untuk streaming seperti lagu lain. Lihat [Catalog Maintenance](/id/docs/scraper/maintenance).
+- **`repair:album <ID>=<Deezer track ID>`**: memakai album dari track Deezer pilihan kalau pencarian tidak menemukannya. Lihat [Catalog Maintenance](/id/docs/scraper/maintenance).
