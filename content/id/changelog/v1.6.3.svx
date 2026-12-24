@@ -1,0 +1,31 @@
+---
+title: "v1.6.3 - Lament Android v1.1.1 & Matching Album"
+date: "2026-12-19"
+version: "v1.6.3"
+---
+
+# v1.6.3 - Lament Android v1.1.1 & Matching Album
+
+> [!NOTE]
+> **Patch Release**: Lament Android v1.1.1 mengingat lagu yang terakhir diputar dan memakai lebih sedikit data. Tinggal install di atas v1.1.0 tanpa uninstall, data di HP tetap aman.
+
+---
+
+## 1. Mobile App (`lament-mobile`) v1.1.1
+
+Download: [github.com/lamentfm/lament-mobile/releases/tag/v1.1.1](https://github.com/lamentfm/lament-mobile/releases/tag/v1.1.1)
+
+- **Lanjutkan**: banner Home menampilkan lagu yang terakhir diputar, dan Play melanjutkan dari titik berhentinya, bahkan setelah aplikasi ditutup.
+- **Home yang selalu segar**: pilihan di bawah banner diacak setiap aplikasi dibuka dan Trending berganti setiap hari. Install baru dimulai dengan lagu acak di banner.
+- **Urutan Library**: yang pertama ditambahkan sebagai default, dengan opsi "Terbaru ditambahkan".
+- **Lebih hemat data**: membuka aplikasi tidak lagi download audio sebelum Play ditekan, dan cover yang sudah tampil tidak di-download lagi.
+- **Perbaikan**: judul panjang di kartu bawah banner tetap punya margin kanan, dan posisi lagu tersimpan saat aplikasi ditutup ketika lagu sedang di-load.
+
+---
+
+## 2. Scraper
+
+- Artis yang diminta selalu diutamakan daripada versi cover berjudul sama dari artis lain.
+- Track masuk ke album studio paling awal, bukan single atau kompilasi, dan album yang namanya sama dengan track (misalnya "thank u, next") dipertahankan.
+- Pengecekan duplikat memakai judul dan artis sekaligus, jadi lagu yang judulnya sama dengan lagu artis lain tidak lagi dilewati.
+- Baru: lagu yang hanya ada di YouTube bisa ditambahkan dengan `"Artist - Title | <YouTube URL>"`, dan `npm run repair:album` memindahkan track yang ada ke album studionya. Lihat [Catalog Maintenance](/id/docs/scraper/maintenance).
