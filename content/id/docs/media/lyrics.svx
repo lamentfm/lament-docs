@@ -1,0 +1,103 @@
+---
+title: Lyrics Architecture
+description: Cara lirik disimpan, di-sync dari LRCLIB, dibersihkan, dan di-parse, plus fallback pakai AI alignment.
+section: Media
+---
+
+## Lyric Storage & Schema
+
+Lirik ada di tabel `lyrics`. Satu track bisa punya beberapa varian (`original`, `romanized`, `translated`).
+
+---
+
+## Lyrics Sources & Re-Sync (`calibrate`)
+
+Sejak v1.5.0, sumber utamanya **LRCLIB** (LRC yang di-sync manusia). AI alignment hanya jadi fallback.
+
+| Tool | Kegunaan |
+| --- | --- |
+| `lrclib_sync.py --title "X"` / `--track-id ID` | Mengganti lirik satu track dengan hasil LRCLIB yang paling cocok |
+| `lrclib_sync.py --all [--dry-run] [--force]` | Re-sync semua lirik, laporan di `out/report[_dry].txt` |
+| `lrclib_sync.py --track-id ID --lrclib-id N` | Memakai entri LRCLIB `N`, bukan pilihan otomatis |
+| `lrclib_sync.py --restore <track_id>` | Mengembalikan dari `out/<track_id>.backup.lrc` |
+| `align_lyrics.py --title "X" [--dry-run] [--language en\|id]` | Forced alignment AI untuk track yang tidak ada di LRCLIB |
+
+**Matching LRCLIB**: cari pakai judul (lalu judul tanpa tanda kurung) + artis, ambil yang punya `syncedLyrics` dan `duration`, lalu pilih durasi terdekat dengan selisih maksimal **3 detik**. Kalau seri, pilih yang nama albumnya cocok, lalu id LRCLIB terkecil. Lirik yang disimpan diberi awalan `[re:LRCLIB #<id>]`, jadi `--all` melewatinya di run berikutnya (kecuali pakai `--force`). Backup pertama dari lirik lama tidak pernah ditimpa.
+
+**Kalau pilihan otomatisnya salah**: kadang durasi di LRCLIB sudah benar, tapi timing-nya dari versi lain (misalnya single edit yang dicatat dengan durasi album), jadi liriknya kecepatan atau terlambat. Bandingkan timestamp pertama tiap kandidat dengan lagunya (atau dengan `align_lyrics.py --dry-run`), pilih yang pas, lalu simpan pakai `--lrclib-id`.
+
+**Fallback AI**: stable-ts dengan Whisper `turbo`, isolasi vokal Demucs, dan `original_split=True` (pembagian barisnya tetap seperti aslinya). Bahasa ditebak dari stopword EN/ID kalau tidak diisi. Rata-rata melesetnya ~0,5 detik, dan bisa gagal kalau teks yang tersimpan ternyata dari versi lagu yang lain. Makanya ini bukan pilihan default.
+
+> [!TIP]
+> Setelah update banyak lirik sekaligus, purge cache dari Lament Admin supaya client mengambil lirik yang baru.
+
+---
+
+## Content Sanitization Pipeline (`cleanGeniusContent`)
+
+Lirik dari sumber luar (misalnya Genius, Musixmatch, Last.fm) dibersihkan lewat 8 tahap sebelum di-parse:
+
+```mermaid
+flowchart TD
+    Raw["Raw Scraped Lyrics"] --> HTML["1. Strip HTML tags (<div/>, <img/>)"]
+    HTML --> ReadMore["2. Remove 'Read More' blocks"]
+    ReadMore --> Contributors["3. Strip 'X Contributors' & 'Translations' headers"]
+    Contributors --> Headers["4. Remove generic 'Lyrics' headers"]
+    Headers --> Sections["5. Strip Section Labels ([Verse 1], [Chorus])"]
+    Sections --> Title["6. Deduplicate duplicate song titles at top"]
+    Title --> Trim["7. Normalize CRLF / LF line endings"]
+    Trim --> Clean["8. Pure Lyric Lines Array"]
+```
+
+---
+
+## LRC Parsing & Timestamp Calculation (`parseLRC`)
+
+Teks LRC dengan tag waktu (misalnya `[01:23.45] Line text`) di-parse oleh `lyric-parser.service.ts` jadi object dengan waktu dalam milidetik:
+
+1. **Timestamp Extraction**: Diambil pakai regex `\[(\d+):(\d+)(?:\.(\d+))?\]`.
+2. **Millisecond Normalization**: Menit (`m`), detik (`s`), dan pecahannya (`ms`) diubah jadi total milidetik (`t`):
+   ```text
+   t = (m * 60 + s) * 1000 + ms
+   ```
+3. **Title Token Highlighting**: Kata yang sama dengan judul lagu ditandai (`highlight: true`) untuk animasi di UI.
+4. **Chronological Sorting**: Baris diurutkan berdasarkan timestamp (`a.t - b.t`).
+
+---
+
+## Proportional Timing Fallback Algorithm
+
+Kalau liriknya hanya **teks biasa** tanpa timestamp LRC, `lament-api` membuat perkiraan timestamp dari durasi track (`durationMs`):
+
+```text
+step = durationMs / (plainLines.length + 1)
+timestamp[i] = floor(step * (i + 1))
+```
+
+### Fallback Calculation Example:
+Contohnya track 180 detik (180.000 ms) dengan 9 baris lirik:
+- `step` = `180,000 / (9 + 1) = 18,000 ms` (18 detik per baris).
+- Baris 1 → 18.000 ms, Baris 2 → 36.000 ms, Baris 3 → 54.000 ms, dan seterusnya.
+
+> [!TIP]
+> Dengan cara ini, lirik yang belum synced pun tetap bisa jalan dan ke-highlight baris demi baris di tampilan karaoke web dan mobile.
+
+---
+
+## Variant Resolution & Fallback Logic
+
+Kalau client me-request `GET /lyrics/:id?variant=romanized`:
+
+```mermaid
+flowchart TD
+    Request["GET /lyrics/:id?variant=romanized"] --> CheckCache{"Cache Hit in Redis/LRU?"}
+    CheckCache -- Yes --> ReturnCache["Return Cached JSON"]
+    CheckCache -- No --> DB["Query DB for track_id"]
+    DB --> MatchVariant{"Match Requested Variant?"}
+    MatchVariant -- Found --> Parse["Parse LRC & Proportional Timing"]
+    MatchVariant -- Not Found --> FallbackOriginal{"Variant 'original' Exists?"}
+    FallbackOriginal -- Yes --> Parse
+    FallbackOriginal -- No --> Error404["Return 404 No Lyrics Found"]
+    Parse --> SaveCache["Cache Response (86,400s)"]
+    SaveCache --> ReturnJSON["Return JSON Response"]
+```
