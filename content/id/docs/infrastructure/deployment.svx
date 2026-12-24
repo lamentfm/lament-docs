@@ -1,0 +1,79 @@
+---
+title: Deployment Guide
+description: Cara deploy frontend SvelteKit, API Hono, scraper, dan calibrate ke production.
+section: Infrastructure
+---
+
+## Deployment Target Summary
+
+| Service | Target | Deploy Tool / Runtime |
+| --- | --- | --- |
+| `lament` | Vercel / Cloudflare Pages / Node Server | `bun run build` / `@sveltejs/adapter-auto` |
+| `lament-api` | Cloudflare Workers | `bunx wrangler deploy` |
+| `lament-docs` | Vercel / Cloudflare Pages | `bun run build` |
+| `lament-scrapper` | Lokal / GitHub Actions | CLI script lewat `bun` |
+| `calibrate` | Python worker / GPU | `python align_lyrics.py` / `batch_align.py` |
+
+---
+
+## 1. Deploying Backend API (`lament-api`)
+
+Pastikan Wrangler CLI sudah login:
+
+```bash
+cd lament-api
+bunx wrangler login
+bunx wrangler deploy
+```
+
+Cek apakah production sehat:
+
+```bash
+curl https://api.lament.rynds.my.id/health
+```
+
+---
+
+## 2. Deploying Web Frontend (`lament`)
+
+Build untuk production:
+
+```bash
+cd lament
+bun run build
+```
+
+Deploy hasil build-nya (`.svelte-kit/output`) ke hosting yang dipakai.
+
+---
+
+## 3. Deploying Documentation (`lament-docs`)
+
+```bash
+cd lament-docs
+bun run build
+```
+
+---
+
+## 4. Running Lyric Calibration Service (`calibrate`)
+
+`calibrate` adalah service Python yang memakai forced alignment `stable-whisper` untuk re-sync timestamp lirik LRC yang tidak pas dengan audio HLS.
+
+> [!NOTE]
+> `calibrate` masih **active development**. Prompt dan threshold timestamp Whisper-nya masih terus di-tuning untuk memperbaiki lirik yang meleset.
+
+### Execution Commands
+
+```bash
+cd calibrate
+
+# Activate virtual environment
+source venv/bin/activate  # Windows: venv\Scripts\activate
+
+# Calibrate a single track by ID
+python align_lyrics.py --track-id <track_id>
+
+# Execute batch calibration job across all unsynced database tracks
+python batch_align.py
+```
