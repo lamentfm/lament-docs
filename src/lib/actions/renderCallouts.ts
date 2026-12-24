@@ -1,3 +1,5 @@
+import { t } from '$lib/i18n';
+
 export function renderCallouts(node: HTMLElement) {
 	if (typeof window === 'undefined') return;
 
@@ -66,7 +68,7 @@ export function renderCallouts(node: HTMLElement) {
 			container.innerHTML = `
 				<div class="callout-header mb-1.5 flex items-center gap-2 font-semibold text-sm" style="color: var(--color-text-primary);">
 					${cfg.iconSvg}
-					<span>${cfg.label}</span>
+					<span>${t(cfg.label)}</span>
 				</div>
 				<div class="callout-content leading-relaxed not-italic [&_p]:my-1 [&_p]:not-italic [&_p]:text-[var(--color-text-primary)]" style="color: var(--color-text-primary);">
 					${cleanHtml}
