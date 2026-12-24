@@ -1,0 +1,31 @@
+---
+title: "v1.5.1 - Fitur Request Lagu Dihapus"
+date: "2026-12-06"
+version: "v1.5.1"
+---
+
+# v1.5.1 - Fitur Request Lagu Dihapus
+
+> [!NOTE]
+> **Minor Release**: Fitur request lagu tidak pernah menerima satu request pun, jadi dihapus dari semua aplikasi. Endpoint tulis publik berkurang, sidebar lebih rapi, dan kode yang dirawat lebih sedikit. Lagu baru ditambahkan maintainer dengan `npm run add` di `lament-scrapper`.
+
+---
+
+## 1. Web App (`lament`)
+
+- Menghapus item **Requests** dari sidebar desktop dan menu **More** di mobile (menunya sekarang hanya berisi tombol tema).
+- Menghapus halaman `/request` dan `/request/new`, `RequestCard.svelte`, `NewRequestModal.svelte`, route proxy server `/api/requests`, serta fungsi request dan tipe `SongRequest` dari client API.
+
+## 2. API (`lament-api`)
+
+- Menghapus route `/requests` dan `/api/requests` (`request.route.ts`, `request.controller.ts`). Panggilan ke path ini sekarang mengembalikan `404`, jadi bot tidak bisa lagi menulis ke database lewat endpoint form publik.
+- Endpoint root sekarang melaporkan versi `1.5.1` dan tidak lagi mencantumkan `requests`.
+
+## 3. Admin (`lament-admin`)
+
+- Menghapus halaman **Requests** dan link-nya di sidebar.
+- Dashboard hanya menampilkan total track, artis, dan album (statistik request dan tabel "Recent Requests" dihapus).
+
+## 4. Docs
+
+- Menghapus halaman API reference **Requests**. Tabel database `requests` ditandai sebagai legacy; isinya kosong dan untuk saat ini dibiarkan.
