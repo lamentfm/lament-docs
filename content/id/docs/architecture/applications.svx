@@ -1,0 +1,77 @@
+---
+title: Applications
+description: Apa saja aplikasi di Lament dan tugas masing-masing.
+section: Architecture
+---
+
+## 1. Web Frontend Client (`lament`)
+
+Web player utama Lament, dibuat dengan **SvelteKit** dan **Svelte 5**.
+
+### Key Features
+* **Server-Side Rendering (SSR)**: Halaman di-render di server, jadi konten pertama (FCP) cepat muncul dan SEO-nya bagus.
+* **Server Proxy Endpoints (`+server.ts`)**: Jadi perantara antara browser dan `lament-api`. Request ke `/api/*` ditangani server, dan API key ditambahkan di situ, jadi tidak pernah sampai ke browser.
+* **Reactive Audio State**: Pakai Svelte 5 Runes (`$state`, `$derived`, `$props`) supaya playback, progress bar, volume, dan lirik selalu sama di semua tampilan.
+* **HLS Playback**: Pakai `HLS.js` untuk adaptive bitrate, pindah lagu tanpa jeda, dan buffer management.
+
+---
+
+## 2. Edge REST API (`lament-api`)
+
+REST API yang dipakai semua client, dibuat dengan **Hono** dan di-deploy ke **Cloudflare Workers**.
+
+### Key Features
+* **Two kinds of key**: client key hanya bisa baca (`GET`). Master key, yang hanya dipegang server Lament, bisa menulis juga. Lihat [API Overview](/id/api/overview).
+* **Edge Database Access**: Terhubung ke Turso LibSQL lewat `@libsql/client`.
+* **Image and audio URLs**: URL file di database diubah jadi array `images` (WebP 640 / 300 / 64 px plus file asli) dan `audio_url` HLS. Masing-masing punya `?v=` yang hanya berubah kalau datanya berubah.
+* **Catalog Version**: tiap ada perubahan data, `catalog_version` ikut naik. Client membacanya dari `/sync/version` yang publik.
+* **Maintenance**: `/maintenance` menyimpan flag maintenance. Selama `lament_api` aktif, request publik dibalas 503. Lihat [Maintenance Mode](/id/docs/operations/maintenance).
+
+---
+
+## 3. Ingestion & Scraper Pipeline (`lament-scrapper`)
+
+CLI untuk menambahkan semua lagu ke Lament. Alur lengkapnya ada di [Scraper Architecture](/id/docs/scraper/architecture).
+
+### Key Features
+* **Metadata from Deezer**: judul, artis, tanggal rilis, durasi, ISRC, genre, cover, dan foto artis. Album yang dipakai adalah album studio paling awal dari artis yang sama. Lagu yang hanya ada di album kompilasi disimpan sebagai single.
+* **Studio audio from YouTube Music**: diambil dari hasil *Songs* pertama yang durasinya beda maksimal 3 detik dari Deezer, di-download sebagai AAC native, lalu dicek pakai `ffprobe`. Lagu yang hanya ada di YouTube bisa ditambahkan langsung pakai link.
+* **HLS without re-encoding**: FFmpeg hanya copy AAC-nya ke segment 10 detik.
+* **Images**: tiap cover dan foto disimpan sebagai file asli plus WebP `_large` (640 px), `_medium` (300 px), dan `_small` (64 px) yang dibuat pakai `sharp`.
+* **Lyrics**: synced lyrics dari LRCLIB yang durasinya dicocokkan dengan lagunya. Kalau tidak ada, pakai teks biasa dari Genius.
+
+---
+
+## 4. Mobile Client (`lament-mobile`)
+
+Aplikasi mobile yang dibuat dengan **Flutter** dan **Dart**. Versi Android sudah rilis (v1.1.8, APK di [GitHub Releases](https://github.com/lamentfm/lament-mobile/releases)), versi iOS belum ada. Detail layar, playback, dan mode offline ada di [Mobile App](/id/docs/architecture/mobile).
+
+### Key Features
+* **Catalog Sync**: Katalog yang tersimpan langsung tampil, dan baru di-download lagi kalau ada perubahan.
+* **Offline Caching**: Cover, katalog, dan lirik yang pernah dibuka disimpan di HP. Kalau server tidak bisa dijangkau, muncul banner.
+* **Lyric-first Browse**: card *Langsung ke reff* memutar lagu dari baris lirik yang paling sering diulang. Search juga bisa mencari dari potongan lirik.
+* **Cover-tinted Pages**: Halaman player, album, dan artis ikut warna dominan cover-nya.
+* **Audio**: Lagu berikutnya di-load duluan. Shuffle menyebar lagu tiap artis, jadi tidak menumpuk berurutan. Playback tetap jalan saat layar mati, lanjut sendiri setelah koneksi putus, dan bisa dikontrol dari notifikasi atau lock screen.
+
+---
+
+## 5. Administration Portal (`lament-admin`)
+
+Dashboard internal untuk admin dan moderator konten.
+
+### Key Features
+* **Client Key Management**: Membuat API key untuk client (read-only) dan menonaktifkannya.
+* **Cache & Artwork Refresh**: Menjalankan scraper secara manual untuk mengambil ulang cover yang rusak atau metadata yang sudah lama.
+* **Cache Purge**: Mengosongkan cache API dan menaikkan versi katalog. Dipakai setelah menambah lagu.
+* **Maintenance Control**: Menyalakan atau mematikan maintenance untuk web (`lament`) dan API (`lament_api`), lengkap dengan pesan yang dilihat user.
+
+---
+
+## 6. Lyric Forced-Alignment Service (`calibrate`)
+
+Worker Python untuk merapikan timestamp lirik LRC yang tidak pas dengan audio HLS-nya.
+
+### Key Features
+* **Whisper Audio Alignment**: Pakai forced alignment dari `stable-whisper` untuk menganalisis file audio yang di-download dari CDN Cloudflare.
+* **Active Development Status**: Prompt dan threshold timestamp-nya masih terus di-tuning, karena di beberapa kasus hasil model masih meleset.
+* **Database Pipeline Integration**: Mengambil lirik yang belum synced dari Turso LibSQL, lalu meng-update track-nya dengan timestamp LRC hasil kalibrasi.
