@@ -477,6 +477,12 @@ img[loading='lazy'] {
 	opacity: 0.95 !important;
 }
 
+.mermaid-container .edgeLabel,
+.mermaid-container .edgeLabel p,
+.mermaid-container .labelBkg {
+	background-color: var(--color-surface-1) !important;
+}
+
 .mermaid-container .edgeLabel text,
 .mermaid-container .edgeLabel span {
 	fill: var(--color-text-secondary) !important;
