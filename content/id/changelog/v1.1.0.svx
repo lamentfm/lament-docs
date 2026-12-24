@@ -1,0 +1,36 @@
+---
+title: "v1.1.0 - Bare-Metal Monolith & Direct Audio Streaming"
+date: "2023-11-01"
+version: "v1.1.0"
+---
+
+# v1.1.0 - Bare-Metal Monolith & Direct Audio Streaming
+
+> [!CAUTION]
+> **Fase 1, masih primitif**: server di rumah, streaming satu file audio utuh tanpa HLS, URL storage terbuka, gambar di ImageKit, dan cache seadanya dari browser.
+
+---
+
+## 1. Initial Architecture & Monolithic Setup
+
+Di masa paling awal, semua bagian Lament jalan dalam satu aplikasi monolith di satu mesin di rumah:
+
+- **Local Bare-Metal Hardware**: Jalan di **Mini PC HP ProDesk 400 G2** (Intel Core i5-6500T, RAM DDR4 8 GB, HDD 512 GB) dengan **CachyOS** (berbasis Arch Linux, kernel-nya dioptimasi untuk x86-64-v3). Server ini menangani request API sekaligus menyimpan database SQLite untuk `tracks`, `artists`, dan `albums`.
+- **Direct Single-File Audio Streaming**: User langsung menerima satu file audio utuh (MP3/M4A). Sempat mencoba HLS, tapi gagal karena config chunking FFmpeg-nya salah.
+
+---
+
+## 2. Early Feature & Infrastructure Breakdown
+
+### A. Server Specifications & Media Storage
+- **Hardware Specs**: Mini PC HP ProDesk 400 G2, Intel Core i5-6500T, RAM DDR4 8 GB, HDD 512 GB.
+- **Operating System**: CachyOS (berbasis Arch Linux, kernel-nya dioptimasi untuk x86-64-v3).
+- **Artwork Storage**: Cover dan foto artis di-upload ke ImageKit versi gratis.
+- **No WebP Optimization**: Gambar disimpan apa adanya (JPEG/PNG), belum ada kompresi WebP.
+
+### B. Security & Public Unmasked URLs ("Plong Aja")
+- **No Proxy Layer**: Endpoint API dan URL storage terbuka untuk siapa saja, tanpa token dan tanpa disamarkan (*path storage apa adanya*).
+- **Browser HTTP Caching**: Hanya mengandalkan header `Cache-Control` di browser, belum ada Edge CDN.
+
+### C. Early Spotify Metadata Scraping (`lament-scrapper`)
+- **Direct Spotify Scraping**: `lament-scrapper` mengambil metadata track, album, dan artis langsung dari Spotify Web API, sebelum Spotify membatasi aksesnya untuk akun Premium saja.
