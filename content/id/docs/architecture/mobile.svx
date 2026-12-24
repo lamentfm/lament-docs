@@ -7,7 +7,7 @@ section: Architecture
 Lament untuk Android dibuat pakai Flutter (`lament-mobile`) dan memutar katalog yang sama dengan web. Semua layarnya bisa dilihat dalam bentuk HTML, dengan ukuran asli, di halaman [Design](/id/design#mobile-app).
 
 > [!NOTE]
-> Sekarang baru ada versi Android (v1.1.8), iOS belum. Lament tidak pakai akun, jadi tidak ada login, like, atau playlist. Riwayat putar dan setting disimpan di HP.
+> Sekarang baru ada versi Android (v1.1.9), iOS belum. Lament tidak pakai akun, jadi tidak ada login, like, atau playlist. Riwayat putar dan setting disimpan di HP.
 
 ---
 
@@ -22,8 +22,11 @@ Download APK dari [GitHub Releases](https://github.com/lamentfm/lament-mobile/re
 | `lament-vX.Y.Z-x86_64.apk` | Emulator dan device x86 |
 | `lament-vX.Y.Z-universal.apk` | Semua device, file paling besar |
 
-* **Update**: install APK baru langsung di atas yang lama, tidak perlu uninstall. Riwayat lagu, setting, dan cache katalog tetap aman. Pakai jenis file yang sama seperti sebelumnya.
-* **Mengecek download**: tiap rilis ada `SHA256SUMS.txt`.
+* **Update** (v1.1.9): kalau ada versi baru, muncul banner di atas mini player. Tap *Update*. Pertama kali, Android minta izin instal untuk Lament. Riwayat lagu, setting, dan cache katalog tetap aman.
+* **Download otomatis**: setelah izinnya diberikan, Android 12 atau lebih baru men-download versi berikutnya sendiri lewat WiFi. Aplikasi lalu mencoba memasangnya saat ditinggal dan tidak ada lagu yang diputar. Kalau HP-nya tidak mengizinkan, bannernya tetap ada dan sekali tap *Pasang* membuka konfirmasi Android.
+* **Xiaomi, Redmi, dan POCO**: layar izinnya menampilkan peringatan dengan hitung mundur sekitar 10 detik, dan tiap update perlu di-tap untuk konfirmasi.
+* **v1.1.8 dan sebelumnya**: install APK baru secara manual sekali lagi di atas yang lama, tidak perlu uninstall. Pakai jenis file yang sama seperti sebelumnya.
+* **Mengecek download**: tiap rilis ada `SHA256SUMS.txt`. Update dari dalam aplikasi otomatis dicocokkan dengan file ini.
 
 ---
 
@@ -67,7 +70,7 @@ Tekan lama lagu mana pun untuk: *Putar berikutnya*, *Tambah ke antrian*, *Tambah
 * Gaya player: cover kotak atau vinyl. Ukuran lirik: kecil, sedang, atau besar.
 * Autoplay lagu yang mirip kalau queue habis.
 * **Hemat data**: cover lebih kecil, dan lagu berikutnya tidak di-load duluan.
-* Hapus cache gambar, dan info versi aplikasi.
+* Hapus cache gambar, dan info versi aplikasi. Tap versinya untuk mengecek update.
 
 ---
 
@@ -106,7 +109,8 @@ lament_mobile/lib
 │   ├── api_service    katalog, search, lirik, cache
 │   ├── now_playing    player, queue, preload, retry
 │   ├── panel          panel player yang ikut gerakan jari
-│   └── theme          warna, font, skala teks
+│   ├── theme          warna, font, skala teks
+│   └── updater        versi baru dari GitHub Releases
 ├── models/            Track
 ├── providers/         setting yang disimpan di HP
 ├── screens/           home, cari (Browse), library, detail, player, lyrics, queue, settings, splash
@@ -122,4 +126,6 @@ flutter pub get
 flutter build apk --release --split-per-abi
 flutter build apk --release                # APK universal
 ```
+Upload APK-nya ke rilis GitHub dengan tag `vX.Y.Z`, pakai nama file seperti di tabel di atas, bersama `SHA256SUMS.txt`. Updater di aplikasi mencarinya lewat nama itu. Semua rilis harus di-sign dengan key yang sama, kalau tidak HP akan menolak update-nya.
+
 Release build butuh setting tambahan lewat `--dart-define-from-file`. Minta ke maintainer, karena file-nya tidak ada di repo.
