@@ -1,0 +1,59 @@
+---
+title: Environment Variables
+description: Daftar environment variable yang dibutuhkan tiap service Lament.
+section: Getting Started
+---
+
+## API (`lament-api`)
+
+API butuh environment variable di bawah ini. Contohnya ada di `.env.example`.
+
+| Variabel | Deskripsi | Wajib |
+| --- | --- | --- |
+| `MASTER_KEY` | Master key untuk endpoint admin | Ya |
+| `ALLOWED_ORIGINS` | Daftar origin CORS yang diizinkan, dipisah koma | Tidak |
+| `TURSO_DATABASE_URL` | URL koneksi database LibSQL/Turso | Ya |
+| `TURSO_AUTH_TOKEN` | Token authentication Turso | Ya |
+| `R2_ACCOUNT_ID` | ID akun Cloudflare R2 | Ya |
+| `R2_ACCESS_KEY_ID` | Access key R2 | Ya |
+| `R2_SECRET_ACCESS_KEY` | Secret key R2 | Ya |
+| `R2_BUCKET` | Nama bucket R2 | Ya |
+| `BYPASS_MAINTENANCE` | Isi `true` untuk melewati maintenance mode | Tidak |
+
+> [!TIP]
+> `ALLOWED_ORIGINS` isinya origin production yang boleh akses (misalnya `https://lament.rynds.my.id`). Origin local development (`http://localhost:*` dan `http://127.0.0.1:*`) otomatis diterima middleware CORS di API.
+
+---
+
+## Frontend (`lament`)
+
+| Variabel | Deskripsi | Wajib |
+| --- | --- | --- |
+| `LAMENT_API_URL` | URL Lament API | Ya |
+| `LAMENT_API_KEY` | API key untuk authentication | Ya |
+
+---
+
+## Scraper (`lament-scrapper`)
+
+| Variabel | Deskripsi | Wajib |
+| --- | --- | --- |
+| `SPOTIFY_CLIENT_ID` | Client ID Spotify API | Ya |
+| `SPOTIFY_CLIENT_SECRET` | Client secret Spotify API | Ya |
+| `LASTFM_API_KEY` | API key Last.fm untuk metadata artis | Tidak |
+| `GENIUS_TOKEN` | Token API Genius untuk lirik | Tidak |
+| `TURSO_DATABASE_URL` | URL database (sama dengan API) | Ya |
+| `TURSO_AUTH_TOKEN` | Token database (sama dengan API) | Ya |
+| `R2_*` | Credential R2 (sama dengan API) | Ya |
+
+---
+
+## Menyiapkan `.env`
+
+Copy file contohnya, lalu isi:
+
+```bash
+cp .env.example .env
+```
+
+Jangan pernah commit file `.env`. Di semua repo, `.env` sudah masuk `.gitignore`.
