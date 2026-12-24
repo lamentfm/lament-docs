@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { href, t } from '$lib/i18n';
 	import BentoCard from '$lib/components/design/BentoCard.svelte';
 	import ColorSwatch from '$lib/components/design/ColorSwatch.svelte';
 	import LyricsPlayer from '$lib/components/design/LyricsPlayer.svelte';
@@ -21,11 +22,19 @@
 
 	const maxVal = Math.max(...chartData);
 
+	const title = $derived(t('Design System').split(' '));
+
 	let offlineSync = $state(true);
 </script>
 
 <svelte:head>
-	<title>Design System - Lament</title>
+	<title>{t('Design System')} - Lament</title>
+	<meta
+		name="description"
+		content={t(
+			'A comprehensive guide to the colors, typography, components, and visual tokens that power the Lament ecosystem.'
+		)}
+	/>
 	<link
 		rel="stylesheet"
 		href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500&display=swap"
@@ -53,18 +62,19 @@
 		<!-- Header -->
 		<div class="mb-16 max-w-2xl">
 			<h1 class="font-sans text-4xl font-semibold tracking-tight text-text-primary sm:text-5xl">
-				Design <span class="text-accent">System</span>
+				{title[0]} <span class="text-accent">{title[1]}</span>
 			</h1>
 			<p class="mt-4 text-lg text-text-muted">
-				A comprehensive guide to the colors, typography, components, and visual tokens that power
-				the Lament ecosystem.
+				{t(
+					'A comprehensive guide to the colors, typography, components, and visual tokens that power the Lament ecosystem.'
+				)}
 			</p>
 		</div>
 
 		<div class="flex flex-col gap-12">
 			<!-- Colors Section -->
 			<section>
-				<h2 class="mb-6 text-2xl font-medium tracking-tight">Colors</h2>
+				<h2 class="mb-6 text-2xl font-medium tracking-tight">{t('Colors')}</h2>
 				<div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
 					{#each colorPalette as color (color.name)}
 						<ColorSwatch {...color} />
@@ -74,16 +84,16 @@
 
 			<!-- Typography & Spacing Bento -->
 			<section>
-				<h2 class="mb-6 text-2xl font-medium tracking-tight">Typography & Tokens</h2>
+				<h2 class="mb-6 text-2xl font-medium tracking-tight">{t('Typography & Tokens')}</h2>
 				<div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-					<BentoCard title="Typefaces" class="md:col-span-2">
+					<BentoCard title={t('Typefaces')} class="md:col-span-2">
 						<div class="mt-4 flex flex-col gap-8">
 							<div class="flex flex-col gap-2">
 								<div class="flex items-center justify-between">
 									<span class="text-sm font-medium text-text-secondary">Space Grotesk</span>
 									<span
 										class="rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[10px] text-text-muted"
-										>Display & Headings</span
+										>{t('Display & Headings')}</span
 									>
 								</div>
 								<p
@@ -106,7 +116,7 @@
 									<span class="text-sm font-medium text-text-secondary">Inter</span>
 									<span
 										class="rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[10px] text-text-muted"
-										>Body & UI</span
+										>{t('Body & UI')}</span
 									>
 								</div>
 								<p
@@ -127,16 +137,19 @@
 							<!-- Text Styles Example -->
 							<div class="flex flex-col gap-3">
 								<h3 class="text-[10px] font-medium tracking-wider text-text-muted uppercase">
-									Paragraph & Links
+									{t('Paragraph & Links')}
 								</h3>
 								<p class="max-w-md text-sm leading-relaxed text-text-muted">
-									Music is the universal language of mankind. Discover new tracks, follow your
-									favorite <span class="font-medium text-text-primary">artists</span>, and curate
-									the perfect playlist.
+									{t(
+										'Music is the universal language of mankind. Discover new tracks, follow your favorite'
+									)}
+									<span class="font-medium text-text-primary">{t('artists')}</span>{t(
+										', and curate the perfect playlist.'
+									)}
 									<a
-										href={resolve('/docs')}
+										href={resolve(href('/docs') as '/')}
 										class="text-accent underline-offset-4 transition-all hover:underline"
-										>Learn more about Lament</a
+										>{t('Learn more about Lament')}</a
 									>.
 								</p>
 							</div>
@@ -144,7 +157,7 @@
 					</BentoCard>
 
 					<div class="flex flex-col gap-4">
-						<BentoCard title="Shape & Depth" class="flex-1">
+						<BentoCard title={t('Shape & Depth')} class="flex-1">
 							<div class="mt-4">
 								<h3 class="mb-3 text-[10px] font-medium tracking-wider text-text-muted uppercase">
 									Radius
@@ -167,7 +180,7 @@
 							</div>
 						</BentoCard>
 
-						<BentoCard title="Materials" class="flex-1">
+						<BentoCard title={t('Materials')} class="flex-1">
 							<div
 								class="group relative mt-4 flex h-32 w-full cursor-default items-center justify-center overflow-hidden rounded-xl border border-surface-3"
 							>
@@ -198,10 +211,10 @@
 
 			<!-- Components & Data Viz Bento -->
 			<section>
-				<h2 class="mb-6 text-2xl font-medium tracking-tight">Components & Data</h2>
+				<h2 class="mb-6 text-2xl font-medium tracking-tight">{t('Components & Data')}</h2>
 				<div class="grid grid-cols-1 gap-4 md:grid-cols-12 md:grid-rows-2">
 					<!-- Data Viz: Donut Chart -->
-					<BentoCard title="API Requests" class="flex flex-col md:col-span-4 md:row-span-2">
+					<BentoCard title={t('API Requests')} class="flex flex-col md:col-span-4 md:row-span-2">
 						<div class="flex flex-1 items-center justify-center py-8">
 							<div
 								class="relative flex h-48 w-48 items-center justify-center rounded-full border-16 border-surface-2"
@@ -218,7 +231,7 @@
 
 								<div class="text-center">
 									<span class="block text-3xl font-semibold tracking-tight">84.2K</span>
-									<span class="text-xs text-text-muted">Total Requests</span>
+									<span class="text-xs text-text-muted">{t('Total Requests')}</span>
 								</div>
 							</div>
 						</div>
@@ -240,7 +253,7 @@
 							<div class="flex items-center justify-between text-sm">
 								<div class="flex items-center gap-2">
 									<div class="h-2 w-2 rounded-full bg-surface-3"></div>
-									Other endpoints
+									{t('Other endpoints')}
 								</div>
 								<span class="font-mono text-text-muted">16,900</span>
 							</div>
@@ -248,10 +261,10 @@
 					</BentoCard>
 
 					<!-- Music Track List Showcase -->
-					<BentoCard title="Track List" class="flex flex-col gap-4 md:col-span-4 md:row-span-2">
+					<BentoCard title={t('Track List')} class="flex flex-col gap-4 md:col-span-4 md:row-span-2">
 						<div class="mt-2 flex items-center justify-between">
-							<h3 class="text-sm font-medium">Recently Played</h3>
-							<Button variant="ghost" size="xs">View All</Button>
+							<h3 class="text-sm font-medium">{t('Recently Played')}</h3>
+							<Button variant="ghost" size="xs">{t('View All')}</Button>
 						</div>
 
 						<div class="flex flex-1 flex-col gap-2">
@@ -283,7 +296,7 @@
 					</BentoCard>
 
 					<!-- Data Viz: Bar Chart -->
-					<BentoCard title="Traffic Activity" class="md:col-span-4 md:row-span-1">
+					<BentoCard title={t('Traffic Activity')} class="md:col-span-4 md:row-span-1">
 						<div class="mt-6 flex h-24 items-end gap-2 px-2">
 							{#each chartData as val, i (i)}
 								<div class="group relative flex h-full w-full flex-1 flex-col justify-end">
@@ -297,7 +310,7 @@
 										style="height: {(val / maxVal) * 100}%"
 									></div>
 									<div class="mt-2 text-center text-[10px] text-text-muted">
-										{['M', 'T', 'W', 'T', 'F', 'S', 'S'][i]}
+										{t('M T W T F S S').split(' ')[i]}
 									</div>
 								</div>
 							{/each}
@@ -305,16 +318,16 @@
 					</BentoCard>
 
 					<!-- Inputs & Controls -->
-					<BentoCard title="Inputs & Controls" class="md:col-span-4 md:row-span-1">
+					<BentoCard title={t('Inputs & Controls')} class="md:col-span-4 md:row-span-1">
 						<div class="mt-2 flex flex-col gap-4">
 							<div class="flex flex-wrap gap-2">
-								<Badge variant="default">New Release</Badge>
-								<Badge variant="outline">Live</Badge>
+								<Badge variant="default">{t('New Release')}</Badge>
+								<Badge variant="outline">{t('Live')}</Badge>
 							</div>
 							<div class="flex w-full items-center space-x-2">
 								<Input
 									type="text"
-									placeholder="Search tracks..."
+									placeholder={t('Search tracks...')}
 									class="h-9 flex-1 border-surface-2 bg-surface-0"
 								/>
 								<Button size="icon" class="h-9 w-9 shrink-0"><Plus size={16} /></Button>
@@ -324,15 +337,15 @@
 								class="flex items-center justify-between rounded-xl border border-surface-2 bg-surface-0 p-3"
 							>
 								<div class="space-y-0.5">
-									<p class="text-xs font-medium">Offline Sync</p>
-									<p class="text-[10px] text-text-muted">Download tracks automatically.</p>
+									<p class="text-xs font-medium">{t('Offline Sync')}</p>
+									<p class="text-[10px] text-text-muted">{t('Download tracks automatically.')}</p>
 								</div>
 								<button
 									class="flex h-5 w-9 cursor-pointer items-center rounded-full p-0.5 shadow-inner transition-colors focus:outline-none {offlineSync
 										? 'bg-accent'
 										: 'bg-surface-3'}"
 									onclick={() => (offlineSync = !offlineSync)}
-									aria-label="Toggle Offline Sync"
+									aria-label={t('Toggle Offline Sync')}
 								>
 									<div
 										class="h-4 w-4 rounded-full bg-white shadow-sm transition-transform {offlineSync
@@ -348,11 +361,11 @@
 
 			<!-- Media Components & Controls Bento -->
 			<section>
-				<h2 class="mb-6 text-2xl font-medium tracking-tight">Media & Player Controls</h2>
+				<h2 class="mb-6 text-2xl font-medium tracking-tight">{t('Media & Player Controls')}</h2>
 				<div class="grid grid-cols-1 gap-4 md:grid-cols-12 md:grid-rows-2">
 					<!-- Playback Controls -->
 					<!-- Playback Controls -->
-					<BentoCard title="Playback Controls" class="md:col-span-4 md:row-span-1">
+					<BentoCard title={t('Playback Controls')} class="md:col-span-4 md:row-span-1">
 						<div class="mt-4 flex flex-col gap-4">
 							<!-- Variant 1: White Play Theme -->
 							<div
@@ -385,7 +398,7 @@
 									<button
 										class="flex h-8 items-center justify-center rounded-full border border-transparent bg-surface-2 px-4 text-xs font-medium text-text-primary transition-colors hover:border-surface-3 hover:bg-surface-3 focus:outline-none"
 									>
-										Albums
+										{t('Albums')}
 									</button>
 								</div>
 							</div>
@@ -421,7 +434,7 @@
 									<button
 										class="flex h-8 items-center justify-center rounded-full border border-transparent bg-surface-2 px-4 text-xs font-medium text-text-primary transition-colors hover:border-surface-3 hover:bg-surface-3 focus:outline-none"
 									>
-										Albums
+										{t('Albums')}
 									</button>
 								</div>
 							</div>
@@ -457,7 +470,7 @@
 									<button
 										class="flex h-8 items-center justify-center rounded-full border border-transparent bg-surface-2 px-4 text-xs font-medium text-text-primary transition-colors hover:border-surface-3 hover:bg-surface-3 focus:outline-none"
 									>
-										Albums
+										{t('Albums')}
 									</button>
 								</div>
 							</div>
@@ -465,7 +478,7 @@
 					</BentoCard>
 
 					<!-- Artists (Circular) -->
-					<BentoCard title="Artists" class="md:col-span-8 md:row-span-1">
+					<BentoCard title={t('Artists')} class="md:col-span-8 md:row-span-1">
 						<div class="mt-2 flex items-center justify-between">
 							<div class="scrollbar-hidden flex w-full gap-4 overflow-x-auto pt-2 pb-4">
 								{#each artists as artist (artist.name)}
@@ -490,7 +503,7 @@
 					</BentoCard>
 
 					<!-- Albums (Square) -->
-					<BentoCard title="Albums for you" class="md:col-span-12 md:row-span-1">
+					<BentoCard title={t('Albums for you')} class="md:col-span-12 md:row-span-1">
 						<div class="scrollbar-hidden mt-2 flex gap-4 overflow-x-auto pt-2 pb-4">
 							{#each albums as album (album.title)}
 								<div class="group flex w-36 cursor-pointer flex-col gap-3">
@@ -516,16 +529,16 @@
 			<!-- Mobile App -->
 			<section id="mobile-app" class="scroll-mt-24">
 				<div class="mb-6">
-					<h2 class="text-2xl font-medium tracking-tight">Mobile App</h2>
+					<h2 class="text-2xl font-medium tracking-tight">{t('Mobile App')}</h2>
 				</div>
 				<BentoCard class="mb-4">
 					<MobileScreens />
 				</BentoCard>
 				<div class="grid grid-cols-1 gap-4 md:grid-cols-12">
 					<div class="flex flex-col gap-4 md:col-span-12">
-						<BentoCard title="Palette">
+						<BentoCard title={t('Palette')}>
 							{#each Object.entries(mobilePalette) as [mode, colors] (mode)}
-								<p class="mt-2 mb-2 text-[10px] font-medium tracking-wider text-text-muted uppercase">{mode}</p>
+								<p class="mt-2 mb-2 text-[10px] font-medium tracking-wider text-text-muted uppercase">{t(mode)}</p>
 								<div class="grid grid-cols-3 gap-2 sm:grid-cols-6">
 									{#each colors as c (c.name)}
 										<div class="flex flex-col gap-1.5">
@@ -539,30 +552,34 @@
 						</BentoCard>
 
 						<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-							<BentoCard title="Type">
+							<BentoCard title={t('Type')}>
 								<div class="mt-2 flex flex-col gap-4">
 									<div>
 										<p class="font-sans text-2xl font-bold tracking-tight text-text-primary">Selamat siang</p>
-										<p class="mt-1 text-[10px] text-text-muted">Space Grotesk 700 · titles, line-height 1.1</p>
+										<p class="mt-1 text-[10px] text-text-muted">Space Grotesk 700 · {t('titles, line-height 1.1')}</p>
 									</div>
 									<div>
 										<p class="font-sans text-lg font-semibold text-text-primary">Trending minggu ini</p>
-										<p class="mt-1 text-[10px] text-text-muted">Space Grotesk 600 · section headers</p>
+										<p class="mt-1 text-[10px] text-text-muted">Space Grotesk 600 · {t('section headers')}</p>
 									</div>
 									<div>
 										<p class="text-base text-text-primary" style="font-family: 'DM Sans', sans-serif;">Katy Perry · sisa 3:35</p>
-										<p class="mt-1 text-[10px] text-text-muted">DM Sans 400 to 500 · body, line-height 1.3</p>
+										<p class="mt-1 text-[10px] text-text-muted">DM Sans {t('400 to 500 · body, line-height 1.3')}</p>
 									</div>
 								</div>
 							</BentoCard>
 
-							<BentoCard title="Layout">
+							<BentoCard title={t('Layout')}>
 								<div class="mt-2 flex flex-col gap-3 text-sm text-text-muted">
 									<p>
-										<span class="font-mono text-text-primary">1u</span> = screen width / 222. Every
-										size is written in u, so the layout keeps its proportions on any phone.
+										<span class="font-mono text-text-primary">1u</span>
+										{t(
+											'= screen width / 222. Every size is written in u, so the layout keeps its proportions on any phone.'
+										)}
 									</p>
-									<p>Text is scaled by 0.78 and icons by 0.85 to land at real app sizes.</p>
+									<p>
+										{t('Text is scaled by 0.78 and icons by 0.85 to land at real app sizes.')}
+									</p>
 									<div class="flex items-end gap-3 pt-1">
 										<div class="flex flex-col items-center gap-1">
 											<div class="h-10 w-10 rounded-sm bg-surface-3"></div>
@@ -581,12 +598,12 @@
 							</BentoCard>
 						</div>
 
-						<BentoCard title="Building blocks">
+						<BentoCard title={t('Building blocks')}>
 							<ul class="mt-1 divide-y divide-surface-2">
 								{#each mobileParts as part (part.name)}
 									<li class="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:gap-4">
-										<span class="w-44 shrink-0 text-sm font-medium text-text-primary">{part.name}</span>
-										<span class="text-sm text-text-muted">{part.note}</span>
+										<span class="w-44 shrink-0 text-sm font-medium text-text-primary">{t(part.name)}</span>
+										<span class="text-sm text-text-muted">{t(part.note)}</span>
 									</li>
 								{/each}
 							</ul>
@@ -598,7 +615,7 @@
 			<!-- Immersive Lyrics Showcase -->
 			<section>
 				<div class="mb-6">
-					<h2 class="text-2xl font-medium tracking-tight">Immersive Lyrics</h2>
+					<h2 class="text-2xl font-medium tracking-tight">{t('Immersive Lyrics')}</h2>
 				</div>
 				<div class="w-full">
 					<LyricsPlayer />
