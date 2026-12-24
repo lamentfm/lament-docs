@@ -1,0 +1,39 @@
+---
+title: Metadata & Audio Sources
+description: Dari mana metadata, cover, foto artis, dan audio di Lament diambil.
+section: Scraper
+---
+
+## Integrated Metadata Sources
+
+| Provider | Kegunaan | Endpoint API / Method | Credential |
+| --- | --- | --- | --- |
+| **Deezer API** | Metadata utama: track, artis, album, tahun, durasi, ISRC, cover XL, foto artis, genre | `api.deezer.com/search`, `/track/{id}`, `/album/{id}` | Tidak ada (JSON publik) |
+| **YouTube Music** | Audio studio (AAC native `itag 140`) | `yt-dlp` di `music.youtube.com/search?q=...#songs` | `cookies.txt` opsional |
+| **LRCLIB** | Lirik LRC yang di-sync manusia (durasi dicek) | `lrclib.net/api/search` | Tidak ada |
+| **TheAudioDB** | Fallback foto artis kalau Deezer tidak punya | AudioDB API | Tidak ada |
+| **Last.fm API** | Ambil daftar lagu dari album (input `album:Artist - Album`) | `ws.audioscrobbler.com/2.0/?method=album.getinfo` | API Key |
+
+> [!NOTE]
+> Sejak v1.5.0, lagu baru tidak lagi pakai metadata dari Spotify Web API. Metadata lama yang asalnya dari Spotify dibiarkan apa adanya.
+
+---
+
+## Audio Source Matching Strategy
+
+Cara scraper mencari audio yang pas dengan metadatanya:
+
+1. Query: `<Primary Artist> <Title>`, lalu `<Primary Artist> <Title> <Album>` (supaya versi albumnya muncul kalau hasil teratas ternyata versi alternatif).
+2. Hanya mencari di tab **Songs** YouTube Music (rekaman studio, bukan music video), 3 hasil teratas per query.
+3. Ambil hasil pertama yang durasinya beda maksimal **±3 detik** dari acuan (durasi Deezer untuk lagu baru, durasi di DB untuk re-scrape). Kalau tidak ada, track ditolak dan semua kandidatnya ditampilkan.
+4. Download AAC native (`itag 140`, ~130 kbps), jadi HLS bisa dibuat dengan stream copy tanpa re-encode.
+
+---
+
+## Dedicated Provider CLI Commands
+
+Command untuk memakai provider metadata tertentu:
+
+- **Spotify-First (`npm run spotify`)**: Metadata 100% dari Spotify Web API (`npm run spotify "https://open.spotify.com/track/..."` atau `npm run spotify "Artist - Title"`).
+- **Deezer-First (`npm run deezer`)**: Metadata 100% dari Deezer API (`npm run deezer "https://www.deezer.com/track/..."`).
+- **Last.fm-First (`npm run lastfm`)**: Metadata 100% dari Last.fm API (`npm run lastfm "Artist - Title"`).
