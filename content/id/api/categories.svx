@@ -1,0 +1,40 @@
+---
+title: Categories
+description: Daftar kategori dan genre musik.
+section: Categories
+---
+
+## List Categories
+
+```http
+GET /categories
+```
+
+Mengembalikan semua kategori dalam satu array. Di-cache selama 1 jam.
+
+### Headers
+
+- `x-api-key`: `<your_client_key>` (atau `Authorization: Bearer <key>`)
+
+### Response (`200 OK`)
+
+```json
+[
+  {
+    "id": "c1a2b3c4-d5e6-4f70-8a9b-0c1d2e3f4a5b",
+    "name": "Pop",
+    "slug": "pop",
+    "created_at": "2024-01-01 00:00:00",
+    "images": []
+  },
+  {
+    "id": "d2b3c4d5-e6f7-4a80-9b0c-1d2e3f4a5b6c",
+    "name": "Indie",
+    "slug": "indie",
+    "created_at": "2024-01-01 00:00:00",
+    "images": []
+  }
+]
+```
+
+Untuk saat ini `images` selalu berupa array kosong: kategori tidak punya gambar.
