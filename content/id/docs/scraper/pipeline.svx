@@ -1,0 +1,51 @@
+---
+title: Ingestion Pipeline
+description: Urutan proses sebuah lagu di scraper, plus command untuk menjalankannya.
+section: Scraper
+---
+
+## Pipeline Processing Steps
+
+Yang terjadi saat ada track baru atau batch CSV:
+
+1. **Metadata**: Ambil judul resmi, artis, album, tahun rilis, durasi, ISRC, cover, foto artis, dan genre dari API publik Deezer.
+2. **Studio Audio Match**: Cari di tab *Songs* YouTube Music (3 hasil teratas, lalu query kedua pakai nama album) dan ambil hasil pertama yang durasinya beda maksimal **±3 detik** dari Deezer. Music video, versi live, dan versi alternatif tidak akan lolos.
+3. **Audio Download & Verify**: Download AAC native (`itag 140`) pakai `yt-dlp`, lalu cek durasinya pakai `ffprobe`. Kalau tidak cocok, track ditolak.
+4. **HLS Packaging**: FFmpeg melakukan stream copy (`-c:a copy`) ke segment `.ts` 10 detik dan membuat `playlist.m3u8`, tanpa re-encode.
+5. **Artwork Generation**: tiap gambar di-upload sebagai `.jpg`/`.png` asli plus tiga versi WebP dari `sharp`: `_large.webp` (640 px), `_medium.webp` (300 px), dan `_small.webp` (64 px). Lihat [Storage Infrastructure](/id/docs/infrastructure/storage).
+6. **Asset Upload**: Upload segment dulu, `playlist.m3u8` paling akhir, ke Cloudflare R2 di `hls/<track_id>/`. Segment lama baru dihapus setelah yang baru selesai.
+7. **Database Insertion**: Tulis artis, album, track, track-artis, kategori, dan lirik ke Turso satu per satu (bukan satu transaction). Versi katalog tidak ikut naik, jadi purge cache dari admin setelah satu batch selesai.
+
+---
+
+## CLI Usage
+
+npm di PowerShell menelan `--`, jadi flag ditulis sebagai kata biasa.
+
+```bash
+# Tambah lagu baru (metadata Deezer + audio studio YT Music)
+npm run add "Hindia - Evaluasi" dry-run              # cek metadata + audio saja, tidak ada yang di-upload
+npm run add "Hindia - Evaluasi" "Tulus - Monokrom"   # tambah satu lagu atau lebih
+npm run add "https://www.deezer.com/playlist/123"    # ambil semua lagu dari playlist / album / track Deezer
+npm run add                                          # baca songs.json
+npm run add start 25                                 # lanjutkan songs.json dari item 25
+
+# Ganti audio track yang sudah ada (metadata, gambar, ID tidak diubah)
+npm run rescrape:audio 250                           # 250 track berikutnya yang belum selesai
+npm run rescrape:audio all                           # semua yang belum selesai
+npm run rescrape:audio dry-run                       # cari saja, menulis rescrape_report.csv
+npm run rescrape:audio title "Sisa Rasa"             # satu track (bisa juga: track-id <id>)
+npm run rescrape:audio all force                     # proses ulang track yang sudah selesai
+```
+
+### Audio Re-Scrape
+
+`rescrape:audio` membaca track dari database dan mencocokkan hasil pencarian dengan **durasi yang tersimpan**, jadi metadata yang sudah rapi tidak berubah. Tiap track yang berhasil diberi `tracks.source = 'ytmusic-rescrape'` (penanda untuk melanjutkan nanti), HLS-nya diganti di ID yang sama, dan dicatat satu baris di `rescrape_report.csv`:
+
+| Status | Arti |
+| --- | --- |
+| `replaced` / `would_replace` | Audio studio baru sudah di-upload (atau akan di-upload, pada dry-run) |
+| `same_source` | Audio yang ada sudah berasal dari video YouTube yang sama |
+| `no_match` | Tidak ada audio studio dalam ±3 detik |
+| `bad_file` | Durasi file yang di-download tidak cocok |
+| `no_duration` | Track tidak punya durasi di DB, tidak bisa divalidasi |
