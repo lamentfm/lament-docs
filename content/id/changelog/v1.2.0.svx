@@ -1,0 +1,49 @@
+---
+title: "v1.2.0 - Cloudflare Ecosystem Migration & Security Over-Engineering"
+date: "2024-05-15"
+version: "v1.2.0"
+---
+
+# v1.2.0 - Cloudflare Ecosystem Migration & Security Over-Engineering
+
+> [!NOTE]
+> **Fase 2, bangun setelah tidur 2 bulan**: HDD server rusak total, jadi semuanya dibangun ulang di Cloudflare R2, Workers, dan Pages. Audio mulai pakai HLS, dan keamanannya sempat kelewat ribet dengan token sesi dinamis.
+
+---
+
+## 1. Background & The Fatal HDD Corruption Outage
+
+Setelah 6 sampai 8 bulan jalan lancar di Mini PC HP ProDesk 400 G2 (Intel Core i5-6500T, RAM 8 GB, HDD 512 GB, CachyOS), **HDD-nya rusak**:
+
+- **Incident Symptoms**: Awalnya OS memunculkan error I/O dan gagal membuka `/home`. Setelah di-reboot, mesinnya tidak bisa boot sama sekali.
+- **2-Month Downtime**: Lament offline sekitar 2 bulan sambil memikirkan arsitektur yang baru.
+- **Storage Shift**: ImageKit tidak dilanjutkan karena batas bandwidth-nya ketat dan tidak mendukung streaming audio.
+
+Di **v1.2.0**, semuanya pindah ke **Cloudflare Edge**:
+
+- **Cloudflare Pages**: Web player SvelteKit (`lament`) di-deploy ke Cloudflare Pages, otomatis dari Git dan langsung lewat CDN.
+- **Cloudflare R2**: Tempat menyimpan cover WebP dan segment audio HLS (`.ts`), tanpa pusing soal biaya bandwidth.
+- **Cloudflare Workers (Hono Framework)**: Backend API di edge, menggantikan server di rumah.
+- **Turso (LibSQL)**: Database SQLite di edge dengan latency rendah.
+
+---
+
+## 2. Feature & System Breakdown
+
+### A. HLS Audio Segmentation Pipeline (`lament-scrapper`)
+- **FFmpeg HLS Packaging**: Audio dipecah jadi playlist HLS (`playlist.m3u8`) dan segment 4 detik (`.ts`) supaya cepat mulai diputar.
+- **Anti-Transcoding Quality Rule**: Audio YouTube Music (Opus `itag 251` ~160kbps / AAC `itag 140` ~128kbps) diambil langsung tanpa re-encode ke MP3, jadi kualitasnya tetap utuh.
+
+### B. Security Over-Engineering (Full Backend Proxy)
+- **Randomized Session UUID Tokens**: Semua request segment HLS dan cover lewat proxy di Worker dengan token sesi (TTL 6 jam), supaya path storage R2 tidak kelihatan.
+- **Dual-Layer Authentication Middleware**:
+  - `x-api-key`: key untuk client, disimpan dalam bentuk hash.
+  - `x-master-key`: secret untuk operasi admin (tambah, update, hapus track).
+
+### C. Metadata Scrapper Fallback (Deezer & Last.fm API)
+- **Spotify Web API Workaround**: Waktu Spotify mewajibkan Premium untuk akses Web API, `lament-scrapper` beralih mengambil foto artis dan detail album dari Deezer API dan Last.fm API.
+
+### D. API Features & Pagination Controls (`lament-api`)
+- **Pagination `?limit` & `?offset`**: `/tracks`, `/artists`, dan `/albums` sekarang punya pagination (`limit` maksimal 100), supaya database tidak kewalahan.
+- **Multi-Variant Lyrics Support**: Tabel `lyrics` sekarang bisa menyimpan beberapa varian lirik per track (`original`, `romanized`, `translated`).
+- **Maintenance Mode Circuit Breaker**: Ada route `GET /maintenance` dan middleware yang langsung memindahkan web ke maintenance mode lewat flag di database.
