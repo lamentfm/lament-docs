@@ -1,0 +1,90 @@
+---
+title: "v1.6.0 - Lament Mobile v1.0.0, Client Key Read-only & Versi Katalog yang Di-cache di Edge"
+date: "2026-12-16"
+version: "v1.6.0"
+---
+
+# v1.6.0 - Lament Mobile v1.0.0, Client Key Read-only & Versi Katalog yang Di-cache di Edge
+
+> [!IMPORTANT]
+> **Major Release**: Build publik pertama aplikasi Android (**Lament Mobile v1.0.0**) sudah dirilis. API key client sekarang **hanya bisa membaca**. Player web mendapat mode shuffle sungguhan, queue buatan sendiri, dan HLS native di HP.
+
+---
+
+## 1. Mobile App (`lament-mobile`) v1.0.0
+
+Download: [github.com/lamentfm/lament-mobile/releases/tag/v1.0.0](https://github.com/lamentfm/lament-mobile/releases/tag/v1.0.0)
+
+| File | Untuk |
+|---|---|
+| `lament-v1.0.0-arm64-v8a.apk` | Hampir semua HP Android 64-bit (disarankan) |
+| `lament-v1.0.0-armeabi-v7a.apk` | HP 32-bit yang lebih lama |
+| `lament-v1.0.0-x86_64.apk` | Emulator dan device x86 |
+| `lament-v1.0.0-universal.apk` | Semua device, download paling besar |
+| `SHA256SUMS.txt` | Checksum untuk memverifikasi download |
+
+### Isi aplikasinya
+
+- **Home**: banner lanjutkan, quick picks, dan *Trending minggu ini*.
+- **Browse**: search bar yang menempel di atas dengan chip *Semua / Lagu / Artis / Album*, kartu *Langsung ke reff* (baris lirik yang paling sering diulang; tap untuk memutar lagu dari baris itu), deretan artis dan album, serta *Acak untukmu*.
+- **Pencarian**: hasil instan saat mengetik, termasuk potongan lirik dan nama artis yang ejaannya mirip.
+- **Player**: satu scroll dalam tiga tahap, kartu lirik synced, lirik full screen, shuffle, repeat, dan *tambah lagu mirip ke queue*.
+- **Warna cover**: player, halaman album, dan halaman artis memakai warna dominan cover (abu-abu dan putih diabaikan, jadi cover biru di atas putih menghasilkan halaman biru). Layar lain tetap memakai aksen terakota.
+- **Library**: urutkan berdasarkan terbaru, judul, artis, dan paling sering diputar (jumlah putar disimpan di device).
+- **Bagikan**: share sheet native Android dengan judul dan link artis di web.
+- **Settings**: tema terang, gelap, atau sistem, gaya player cover atau vinyl, ukuran lirik, autoplay lagu serupa, hemat data.
+- **Offline**: katalog yang tersimpan dan setiap lirik yang pernah dibuka tetap tersedia. Banner muncul saat server Lament tidak bisa dijangkau, dengan tombol *Coba lagi*.
+
+- Cover dan lirik yang pernah dibuka disimpan di device, jadi aplikasi cepat dibuka dan tetap bisa dipakai offline.
+
+### Batasan yang diketahui
+
+- Belum ada kontrol media di notifikasi atau lock screen.
+- Hanya Android. Build iOS belum dibuat.
+
+---
+
+## 2. API (`lament-api`)
+
+### Client key read-only
+
+- API key client sekarang hanya bisa membaca katalog. Perubahan katalog butuh akses admin.
+- Key diterbitkan dan dicabut dari halaman **Clients** di admin.
+- Server dev lokal sekarang menjalankan pengecekan akses yang sama dengan production.
+
+### Pengecekan versi katalog lebih cepat
+
+`GET /sync/version` sekarang di-cache sebentar di edge, jadi aplikasi mengecek lagu baru lebih cepat. Lagu baru tetap muncul dalam sekitar 30 detik.
+
+### Lainnya
+
+- Route edge dirapikan; endpoint root melaporkan versi `1.6.0`.
+
+---
+
+## 3. Web App (`lament`)
+
+- **Mode shuffle**: tombol shuffle di halaman album, playlist, dan *All tracks* serta di header media. Shuffle memakai Fisher-Yates yang tidak bias, lalu menjauhkan lagu dari artis yang sama supaya tidak diputar berurutan. Mematikan shuffle mengembalikan urutan asli.
+- **Queue manual**: lagu dari *Play next* dan *Add to queue* diputar sebelum sisa album atau playlist dilanjutkan.
+- **HLS native di HP**: iOS Safari dan Android Chrome memutar HLS secara native, jadi berganti lagu saat layar terkunci tidak lagi bergantung pada JavaScript halaman. Desktop tetap memakai `hls.js`.
+- **Sheet now playing di mobile** dengan queue dan tombol repeat yang bergantian antara mati, semua, dan satu lagu.
+- **Context menu track** lewat klik kanan (desktop), tekan lama (Android), dan tombol lainnya (iOS).
+- Context menu browser diblokir di semua tempat kecuali kolom teks, dan sheet *Save image* dari tekan lama di iOS dinonaktifkan.
+- Baris lirik panjang mengecil, bukan terlipat jadi empat baris; latar lirik di mobile memakai cover kecil yang diburamkan.
+- Hasil pencarian di-cache per query dan request yang dibatalkan diabaikan.
+- Setiap artis di info now playing adalah link.
+- Perbaikan: tooltip tidak lagi memunculkan `state_unsafe_mutation` saat menu atau modal ditutup.
+
+---
+
+## 4. Scraper (`lament-scrapper`)
+
+- `npm run rescrape:audio track-id <ID> url "<YouTube Music URL>"` memaksa video tertentu untuk satu track, melewati pencarian dan pengecekan durasi 3 detik. Berguna untuk lagu yang punya versi bahasa lain dengan durasi sama. Durasi track di database di-update sesuai audio baru.
+
+---
+
+## 5. Alignment Lirik (`calibrate`)
+
+- `align_lyrics.py` membuang timestamp LRC yang ada sebelum alignment dan men-download audio lewat signed URL dari API `/stream`.
+- `batch_align.py` me-load model alignment sekali per batch, bukan sekali per track.
+- `lrclib_sync.py` sekarang ada di repo. Backup-nya di `out/` diabaikan git, karena repo-nya publik dan backup itu berisi lirik lagu.
