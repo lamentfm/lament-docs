@@ -13,4 +13,12 @@ Official documentation, architecture guides, and API reference for the **Lament*
 - **Styling**: TailwindCSS v4
 - **Deployment**: Cloudflare Pages
 
+## Languages
+
+English is the default at `/path`, Indonesian is at `/id/path`. Both use the same routes and components.
+
+- Pages: `content/**` in English, with the translation in the same place under `content/id/**`. Order, method and endpoint come from the English file. Internal links in Indonesian pages start with `/id/`.
+- Interface text: `src/lib/i18n.ts`, keyed by the English text.
+- `bun run test` builds the site and fails when a page is missing in one language or an internal link is dead.
+
 Built for [Lament](https://lament.rynds.my.id).
