@@ -1,5 +1,7 @@
 import type { Component } from 'svelte';
 
+export type Lang = 'en' | 'id';
+
 export type MDFormatter = Record<string, unknown>;
 
 export type MDModule = {
