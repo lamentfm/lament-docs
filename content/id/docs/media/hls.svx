@@ -1,0 +1,71 @@
+---
+title: HLS Audio Streaming
+description: Cara audio Lament di-stream pakai HLS lewat Cloudflare R2, tanpa jeda.
+section: Media
+---
+
+## HLS Protocol Overview
+
+Audio di Lament diputar pakai **HTTP Live Streaming (HLS)**. Daripada download satu file utuh, track dipecah jadi satu playlist (`.m3u8`) dan segment-segment 10 detik (`.ts`).
+
+---
+
+## Edge Hotlink Protection Architecture
+
+Supaya file audio di Cloudflare R2 tidak di-hotlink sembarangan:
+
+1. **Edge WAF Referer Rule**: Cloudflare WAF mengecek `http.referer` di semua request `/hls/`, jadi hanya domain yang diizinkan yang lolos (`lament.rynds.my.id` atau `localhost`).
+2. **Server Proxy Routing**: Server route SvelteKit meneruskan request playlist (`/api/stream/:id/playlist.m3u8`) dan menambahkan API key di server, jadi key-nya tidak kelihatan di browser.
+
+---
+
+## Client Integration (`HLS.js`)
+
+Di frontend SvelteKit, `HLS.js` yang mengatur fetch segment dan buffer:
+
+```typescript
+import Hls from 'hls.js';
+
+if (Hls.isSupported()) {
+  const hls = new Hls({
+    enableWorker: true,
+    lowLatencyMode: true,
+    xhrSetup: (xhr) => {
+      xhr.setRequestHeader('x-api-key', clientApiKey);
+    }
+  });
+
+  hls.loadSource('/api/stream/trk_7f9a2b1c/playlist.m3u8');
+  hls.attachMedia(audioElement);
+}
+```
+
+---
+
+## Playback Error Recovery
+
+Player (`player.svelte.ts`) mengatur hls.js supaya tahan di koneksi yang tidak stabil, bukan malah macet di tengah lagu:
+
+```typescript
+const retry = { maxNumRetry: 8, retryDelayMs: 1000, maxRetryDelayMs: 8000 };
+const hls = new Hls({
+  maxBufferLength: 30,
+  maxMaxBufferLength: 60,
+  enableWorker: true,
+  fragLoadPolicy: {
+    default: { maxTimeToFirstByteMs: 10000, maxLoadTimeMs: 30000, timeoutRetry: retry, errorRetry: retry }
+  }
+});
+```
+
+Kalau ada error **fatal**, player mencoba recover sampai 3 kali (hitungannya reset tiap ada fragment yang berhasil di-load):
+
+- `NETWORK_ERROR` → `hls.startLoad()`
+- `MEDIA_ERROR` → `hls.recoverMediaError()`
+- Selain itu, atau kalau sudah 3 kali: instance dihapus dan playback berhenti.
+
+---
+
+## Segment Packaging
+
+`lament-scrapper` memproses AAC pakai **stream copy** (`-c:a copy`), jadi isi segment-nya sama persis dengan audio di YouTube Music. Sumber yang bukan AAC di-encode ke AAC 160k, dan audio yang dipotong ke AAC 128k. Kalau audio track diganti, segment baru di-upload dulu, `playlist.m3u8` paling akhir, baru key yang lama dihapus.
