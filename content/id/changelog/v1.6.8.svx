@@ -1,0 +1,29 @@
+---
+title: "v1.6.8 - Lament Android v1.1.6: Shuffle yang Benar-Benar Mengacak"
+date: "2026-12-21"
+version: "v1.6.8"
+---
+
+# v1.6.8 - Lament Android v1.1.6: Shuffle yang Benar-Benar Mengacak
+
+> [!NOTE]
+> **Patch Release**: shuffle dan autoplay tidak lagi berkutat di satu artis. Lament Android v1.1.6 tinggal di-install di atas v1.1.5 tanpa uninstall, data di HP tetap aman.
+
+---
+
+## Mobile App (`lament-mobile`) v1.1.6
+
+Download: [github.com/lamentfm/lament-mobile/releases/tag/v1.1.6](https://github.com/lamentfm/lament-mobile/releases/tag/v1.1.6)
+
+- **Shuffle berfungsi**: sebelumnya tombol shuffle hanya berubah warna; lagu tetap diputar sesuai urutan daftar, dan urutan Library mengikuti urutan lagu ditambahkan, satu artis demi satu artis. Sekarang shuffle mengacak lagu setelah yang sedang diputar, dan mematikannya mengembalikan urutan asli.
+- **Sebaran ala Spotify**: lagu tiap artis diberi jarak merata di sepanjang daftar dari titik awal acak, lalu dua lagu yang masih bersebelahan dipisahkan. Dipakai oleh tombol shuffle, shuffle di Library, lagu serupa, dan lagu acak.
+- **Next di lagu terakhir**: dulu memutar ulang lagu yang sama. Sekarang menambahkan lagu serupa (atau lagu acak) lalu lanjut.
+- **Tidak ada pengulangan di autoplay**: lagu yang sudah diputar tidak disarankan lagi.
+
+## API (`lament-api`)
+
+- **Rekomendasi**: satu artis bisa memenuhi daftar (17 dari 20 untuk lagu Ariana Grande), jadi autoplay bolak-balik di antara artis yang sama. Sekarang urutannya mendapat 0 sampai 3 poin acak per panggilan, tiap artis dibatasi 2 track, dan artis dari track sekarang hanya 1 lagi. Lihat [Track Recommendations](/id/api/tracks#track-recommendations).
+
+## Web App (`lament`)
+
+- **Shuffle**: menyebar lagu tiap artis secara merata sebelum memisahkan yang bersebelahan, sama seperti di aplikasi.
