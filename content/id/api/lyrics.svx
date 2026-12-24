@@ -1,0 +1,102 @@
+---
+title: Lyrics
+description: Mengambil lirik track yang sudah di-parse dan mengelola varian lirik.
+section: Lyrics
+---
+
+## Get Lyrics
+
+```http
+GET /tracks/:id/lyrics?variant=original
+```
+
+`GET /lyrics/:id` adalah endpoint yang sama, dan `:id` di situ juga id **track**.
+
+Teks LRC yang tersimpan di-parse menjadi baris dengan waktu mulai. Lirik biasa tanpa timestamp dikembalikan dengan `synced: false`. Di-cache selama 24 jam.
+
+### Query Parameters
+
+| Parameter | Tipe | Default | Pilihan | Deskripsi |
+| --- | --- | --- | --- | --- |
+| `variant` | string | `original` | `original`, `translated`, `romanized` | Versi lirik. Kalau varian itu tidak ada, `original` yang dikembalikan. |
+
+### Response (`200 OK`)
+
+```json
+{
+  "variant": "original",
+  "synced": true,
+  "lines": [
+    { "time": 12.4, "text": "first line" },
+    { "time": 16.8, "text": "second line" }
+  ]
+}
+```
+
+`variant` menunjukkan versi mana yang sebenarnya dikembalikan.
+
+### Errors
+
+| Status | Body |
+| --- | --- |
+| `404` | `{ "error": "Track not found" }` |
+| `404` | `{ "error": "No lyrics found" }` |
+
+---
+
+## Add or Replace Lyrics (Master Only)
+
+```http
+POST /tracks/:id/lyrics
+```
+
+### Headers
+
+- `X-Master-Key`: `<your_master_key>`
+- `Content-Type`: `application/json`
+
+### Request Body
+
+| Field | Wajib | Default | Deskripsi |
+| --- | --- | --- | --- |
+| `content` | ya | tidak ada | Teks LRC (`[mm:ss.xx] line`) atau teks biasa |
+| `variant` | tidak | `original` | `original`, `translated`, atau `romanized` |
+| `language` | tidak | `en` | Kode bahasa |
+
+```json
+{
+  "variant": "original",
+  "language": "id",
+  "content": "[00:12.40] first line\n[00:16.80] second line"
+}
+```
+
+### Response
+
+Varian baru mengembalikan `201`:
+
+```json
+{ "id": "lyr-uuid" }
+```
+
+Kalau track sudah punya varian itu, teksnya diganti dan `200` dikembalikan:
+
+```json
+{ "id": "lyr-uuid", "message": "Updated" }
+```
+
+Kalau `content` tidak ada, dikembalikan `400` dengan `{ "error": "Content is required" }`.
+
+---
+
+## Delete Lyrics (Master Only)
+
+```http
+DELETE /lyrics/:lyricId
+```
+
+`:lyricId` adalah id lirik, bukan id track.
+
+```json
+{ "success": true }
+```
