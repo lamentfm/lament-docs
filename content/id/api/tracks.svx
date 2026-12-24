@@ -1,0 +1,215 @@
+---
+title: Tracks
+description: Daftar track, detail, trending, pilihan acak, rekomendasi, jumlah playback, dan management track.
+section: Tracks
+---
+
+Semua endpoint daftar di sini mengembalikan array [track object](/id/api/overview#track-object). Hanya track dengan `status = 'ready'` yang ditampilkan.
+
+## List Tracks
+
+```http
+GET /tracks?limit=20&offset=0&sort=oldest
+```
+
+### Headers
+
+- `x-api-key`: `<your_client_key>` (atau `Authorization: Bearer <key>`)
+
+### Query Parameters
+
+| Parameter | Tipe | Default | Constraint | Deskripsi |
+| --- | --- | --- | --- | --- |
+| `limit` | integer | `100` | `1` sampai `100` | Jumlah item per halaman |
+| `offset` | integer | `0` | Min `0` | Jumlah item yang dilewati |
+| `q` | string | tidak ada | Opsional | Judul mengandung teks ini (huruf besar/kecil tidak dibedakan) |
+| `sort` | string | `balanced` | `balanced`, `newest`, `oldest`, `popular` | Urutan daftar |
+
+### Sort Modes
+
+| `sort` | Urutan |
+| --- | --- |
+| `balanced` | Rilis terbaru dulu, lalu dicampur sehingga setiap 5 track berisi 3 lagu Barat dan 2 lagu Indonesia. Dipakai saat `q` kosong dan `sort` tidak diberikan. |
+| `newest` | `created_at DESC` (tanggal rilis) |
+| `oldest` | Urutan track ditambahkan ke Lament, yang pertama ditambahkan dulu |
+| `popular` | `play_count DESC`, lalu rilis terbaru |
+
+Saat `q` diberikan, `balanced` beralih ke `newest`.
+
+---
+
+## Get Track
+
+```http
+GET /tracks/:id
+```
+
+Mengembalikan satu track object, dengan bentuk yang sama seperti di daftar. Di-cache selama 1 jam dan dihapus saat track diubah.
+
+### Response (`404 Not Found`)
+
+```json
+{ "error": "E_NF" }
+```
+
+---
+
+## Track Recommendations
+
+```http
+GET /tracks/:id/recommendations?limit=20&exclude=<id>,<id>
+```
+
+Track yang cocok diputar setelah track yang diberikan.
+
+```mermaid
+flowchart TD
+    Req["GET /tracks/:id/recommendations"] --> Lang["1. Cek bahasa track sekarang: Indonesia atau Barat"]
+    Lang --> Score["2. Hitung skor semua track lain"]
+    Score --> Exclude["3. Buang track sekarang dan id di ?exclude="]
+    Exclude --> Sort["4. Urutkan menurut skor plus 0 sampai 3 poin acak"]
+    Sort --> Cap["5. Sisakan maksimal 2 track per artis"]
+    Cap --> Mix["6. Campur 3 dari bahasa yang sama : 1 dari bahasa lain"]
+```
+
+### Score
+
+| Kecocokan | Poin |
+| --- | --- |
+| Setiap kategori yang sama | `3` |
+| Ada artis yang sama | `4` |
+| Album yang sama | `2` |
+| Popularitas | `play_count x 0.02`, max `2` |
+
+Poin acak mengubah urutan di setiap panggilan, jadi lagu yang genrenya cocok ikut tercampur dengan lagu dari artis yang sama. Artis featuring ikut dihitung dalam batas, dan artis dari track sekarang mulai dari satu, jadi daftar berisi paling banyak satu lagu lagi dari mereka.
+
+### Parameters
+
+| Parameter | Tipe | Default | Constraint | Deskripsi |
+| --- | --- | --- | --- | --- |
+| `limit` | integer | `20` | `1` sampai `50` | Jumlah track |
+| `exclude` | string | tidak ada | Opsional | Id track yang sudah ada di queue, dipisah koma |
+
+---
+
+## Trending Tracks
+
+```http
+GET /tracks/trending?limit=20
+```
+
+Paling sering diputar dulu (`play_count DESC`, lalu rilis terbaru), berselang-seling satu lagu Barat dan satu lagu Indonesia.
+
+| Parameter | Tipe | Default | Constraint |
+| --- | --- | --- | --- |
+| `limit` | integer | `20` | `1` sampai `50` |
+
+---
+
+## Most Played Tracks
+
+```http
+GET /tracks/most-played?limit=20
+```
+
+Diurutkan hanya berdasarkan `play_count DESC`, lalu rilis terbaru. `limit`: default `20`, `1` sampai `50`.
+
+---
+
+## Random Tracks
+
+```http
+GET /tracks/random?limit=10
+```
+
+Pilihan acak baru di setiap request, berselang-seling satu lagu Barat dan satu lagu Indonesia. `limit`: default `10`, `1` sampai `100`.
+
+---
+
+## Count Tracks
+
+```http
+GET /tracks/count
+```
+
+Menghitung track yang siap diputar.
+
+```json
+{ "total": 1450 }
+```
+
+---
+
+## Record a Play
+
+```http
+POST /tracks/:id/play
+```
+
+Menambah 1 ke `play_count` track. Membutuhkan master key, karena client key hanya bisa membaca.
+
+### Response (`200 OK`)
+
+```json
+{ "s": 1 }
+```
+
+---
+
+## Create Track (Master Only)
+
+```http
+POST /tracks
+```
+
+### Headers
+
+- `X-Master-Key`: `<your_master_key>`
+- `Content-Type`: `application/json`
+
+### Request Body
+
+| Field | Wajib | Deskripsi |
+| --- | --- | --- |
+| `title` | ya | Judul track |
+| `artist_id` | ya | Id artis utama |
+| `audio_url` | ya | `hls:<track id>` untuk audio HLS, atau URL lengkap |
+| `cover_url` | tidak | URL gambar cover |
+| `duration` | tidak | Dalam detik, default `0` |
+| `album_id` | tidak | Id album |
+
+Track dibuat dengan `status = 'ready'` dan versi katalog dinaikkan.
+
+### Response (`201 Created`)
+
+```json
+{ "id": "8e2b1a9c-3d4e-4f5a-9b6c-7d8e9f0a1b2c" }
+```
+
+---
+
+## Update Track (Master Only)
+
+```http
+PUT /tracks/:id
+```
+
+Menerima field yang sama dengan Create Track. **Semua field ditulis**, jadi kirim track secara lengkap: field yang tidak disertakan menjadi kosong. Menaikkan versi katalog.
+
+```json
+{ "s": 1 }
+```
+
+---
+
+## Delete Track (Master Only)
+
+```http
+DELETE /tracks/:id
+```
+
+Menghapus track beserta file audio dan cover-nya. Menaikkan versi katalog.
+
+```json
+{ "s": 1 }
+```
