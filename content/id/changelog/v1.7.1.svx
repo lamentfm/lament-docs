@@ -1,0 +1,28 @@
+---
+title: "v1.7.1 - Lament Android v1.1.9: Update Langsung dari Aplikasi"
+date: "2026-12-25"
+version: "v1.7.1"
+---
+
+# v1.7.1 - Lament Android v1.1.9: Update Langsung dari Aplikasi
+
+> [!NOTE]
+> **Patch Release**: mulai versi ini, Lament untuk Android bisa mencari dan memasang versi baru sendiri, jadi tidak perlu balik ke GitHub tiap ada rilis. Lament Android v1.1.9 tinggal di-install di atas v1.1.8 tanpa uninstall, data di HP tetap aman.
+
+---
+
+## In-App Update (`lament-mobile` v1.1.9)
+
+- **Banner versi baru**: kalau ada rilis baru, muncul banner di atas mini player. Tap *Update*, lalu aplikasi men-download dan memasang APK yang cocok untuk HP-nya.
+- **Download otomatis**: setelah izin instal dari Android diberikan, HP dengan Android 12 atau lebih baru men-download versi baru sendiri, khusus lewat WiFi.
+- **Dicek sebelum dipasang**: hasil download harus cocok dengan `SHA256SUMS.txt` di rilisnya, dan Android menolak APK yang di-sign dengan key berbeda.
+- **Cek manual**: tap *Versi* di Settings.
+
+Langkah lengkapnya, termasuk yang muncul di HP Xiaomi, ada di [Install & Update](/id/docs/architecture/mobile#1-install--update).
+
+> [!IMPORTANT]
+> v1.1.8 dan versi sebelumnya belum bisa update sendiri. Download v1.1.9 sekali lagi dari [github.com/lamentfm/lament-mobile/releases/tag/v1.1.9](https://github.com/lamentfm/lament-mobile/releases/tag/v1.1.9), versi berikutnya datang langsung di aplikasi.
+
+## Player
+
+- Icon play dan pause di player sekarang putih di tema gelap, sama dengan tombol lain di sampingnya.
