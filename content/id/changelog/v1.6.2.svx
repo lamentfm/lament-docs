@@ -1,0 +1,29 @@
+---
+title: "v1.6.2 - Lament Android v1.1.0 & Foto Artis"
+date: "2026-12-16"
+version: "v1.6.2"
+---
+
+# v1.6.2 - Lament Android v1.1.0 & Foto Artis
+
+> [!NOTE]
+> **Minor Release**: Lament Android v1.1.0 menambah kontrol media di panel notifikasi dan menampilkan foto asli artis. Tinggal install di atas v1.0.0 tanpa uninstall, data di HP tetap aman.
+
+---
+
+## 1. Mobile App (`lament-mobile`) v1.1.0
+
+Download: [github.com/lamentfm/lament-mobile/releases/tag/v1.1.0](https://github.com/lamentfm/lament-mobile/releases/tag/v1.1.0)
+
+- **Kontrol media**: judul, artis, cover, dan progres muncul di panel notifikasi dan kontrol media sistem, dengan tombol previous, play/pause, dan next.
+- **Foto artis**: hasil pencarian, deretan Artis, daftar artis di Library, dan halaman artis menampilkan foto artisnya sendiri, bukan cover lagu.
+- **Kartu lirik ringkas**: player menampilkan baris lirik saat ini (maksimal dua baris) dengan "- Lihat semua" di kanan bawah.
+- **Pencarian**: tombol Batal diganti ikon X yang mengosongkan pencarian.
+- **Perbaikan**: tap mini player selalu membuka player, dan Kembali selalu menutupnya.
+
+---
+
+## 2. Katalog
+
+- Artis yang tidak punya foto, atau fotonya rusak, sekarang punya foto yang layak.
+- Scraper tidak lagi menerima gambar placeholder kosong sebagai foto artis.
