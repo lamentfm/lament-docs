@@ -1,0 +1,83 @@
+---
+title: Local Development
+description: Cara menjalankan semua repo Lament di lokal pakai Bun, step by step.
+section: Getting Started
+---
+
+## Overview
+
+Untuk development di lokal, API dan frontend harus jalan bareng. Server SvelteKit meneruskan request ke `lament-api`, jadi kalau salah satunya mati, katalog dan streaming audio tidak akan jalan.
+
+---
+
+## 1. Running the REST API (`lament-api`)
+
+API-nya pakai Hono. Bisa dijalankan dengan watch mode di Node/Bun, atau lewat `wrangler` kalau mau emulasi edge Cloudflare.
+
+### Watch Mode (Local Development)
+
+```bash
+cd lament-api
+bun run dev
+```
+
+Server HTTP akan jalan di `http://localhost:3000` dengan hot reload.
+
+### Edge Worker Emulation (Wrangler)
+
+Pakai ini kalau mau menguji binding Cloudflare Worker (`c.env`), simulasi storage R2, dan header CORS di edge:
+
+```bash
+cd lament-api
+bunx wrangler dev --remote
+```
+
+---
+
+## 2. Running the Web Frontend (`lament`)
+
+Aplikasi SvelteKit ini mengurus routing halaman, state management, dan proxy request dari sisi server.
+
+```bash
+cd lament
+bun run dev
+```
+
+Dev server jalan di `http://localhost:5173`. Pastikan isi `.env`-nya:
+
+```env
+LAMENT_API_URL=http://localhost:3000
+LAMENT_API_KEY=lmt_dev_key_12345
+```
+
+---
+
+## 3. Running the Documentation App (`lament-docs`)
+
+```bash
+cd lament-docs
+bun run dev
+```
+
+Situs docs akan jalan di `http://localhost:5174`.
+
+---
+
+## 4. Executing Scraper Ingestion Jobs (`lament-scrapper`)
+
+Scraper ini tool CLI. Untuk memproses satu lagu di lokal:
+
+```bash
+cd lament-scrapper
+bun run scrape --query "Tulus - Jatuh Suka"
+```
+
+---
+
+## Full Stack Development Workflow
+
+Buka satu terminal untuk tiap bagian:
+
+- **Terminal 1 (Backend API)**: `cd lament-api && bun run dev`
+- **Terminal 2 (Frontend Client)**: `cd lament && bun run dev`
+- **Terminal 3 (Scraper Ingestion)**: `cd lament-scrapper && bun run dev`
