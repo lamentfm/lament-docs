@@ -1,0 +1,125 @@
+---
+title: Mobile App
+description: Lament untuk Android, isi tiap layar, cara kerja playback dan mode offline, dan struktur project Flutter-nya.
+section: Architecture
+---
+
+Lament untuk Android dibuat pakai Flutter (`lament-mobile`) dan memutar katalog yang sama dengan web. Semua layarnya bisa dilihat dalam bentuk HTML, dengan ukuran asli, di halaman [Design](/id/design#mobile-app).
+
+> [!NOTE]
+> Sekarang baru ada versi Android (v1.1.8), iOS belum. Lament tidak pakai akun, jadi tidak ada login, like, atau playlist. Riwayat putar dan setting disimpan di HP.
+
+---
+
+## 1. Install & Update
+
+Download APK dari [GitHub Releases](https://github.com/lamentfm/lament-mobile/releases). Butuh Android 7.0 atau lebih baru.
+
+| File | Untuk |
+| --- | --- |
+| `lament-vX.Y.Z-arm64-v8a.apk` | Hampir semua HP Android 64-bit (pilih ini) |
+| `lament-vX.Y.Z-armeabi-v7a.apk` | HP 32-bit yang lebih lama |
+| `lament-vX.Y.Z-x86_64.apk` | Emulator dan device x86 |
+| `lament-vX.Y.Z-universal.apk` | Semua device, file paling besar |
+
+* **Update**: install APK baru langsung di atas yang lama, tidak perlu uninstall. Riwayat lagu, setting, dan cache katalog tetap aman. Pakai jenis file yang sama seperti sebelumnya.
+* **Mengecek download**: tiap rilis ada `SHA256SUMS.txt`.
+
+---
+
+## 2. Screens
+
+Ada tiga tab di pill yang melayang di bawah: **Home**, **Browse**, dan **Library**. Mini player selalu ada di atasnya.
+
+### Home
+* Sapaan sesuai jam, plus tombol setting.
+* **Banner**: lagu yang sedang atau terakhir diputar (*Lanjutkan*), lengkap dengan sisa waktunya. Kalau baru install, isinya lagu acak (*Untukmu*). Tap untuk play atau pause.
+* **Quick picks**: enam lagu acak, ganti tiap kali aplikasi dibuka.
+* **Trending minggu ini**: daftar lagu yang ganti tiap hari.
+* Tarik ke bawah untuk refresh: spiralnya menggulung saat ditarik, lalu berputar selama katalog di-load ulang.
+
+### Browse
+* Satu search bar untuk judul, artis, album, dan potongan lirik. Semua kata harus cocok, jadi `saturn sza` menemukan Saturn dari SZA. Hasil dari lirik muncul sedikit belakangan.
+* Chip untuk filter hasil: *Semua*, *Lagu*, *Artis*, *Album*.
+* Sebelum mengetik apa-apa: pencarian terakhir, card **Langsung ke reff** yang memutar lagu dari baris lirik yang paling sering diulang, artis dengan lagu terbanyak, album baru, dan daftar lagu acak.
+
+### Library
+* Semua lagu di katalog, dalam bentuk list dengan durasi atau grid cover.
+* Bisa diurutkan dari yang pertama ditambahkan (default), terbaru, judul, artis, atau yang paling sering diputar di HP ini. Tombol shuffle memutar semuanya secara acak.
+* Album dan artis juga bisa dilihat dalam grid atau list.
+
+### Album & Artist
+* Warna halaman ikut warna utama cover.
+* Album: cover, artis, jumlah lagu, tombol shuffle dan play, lalu daftar lagu bernomor.
+* Artis: foto selebar layar, jumlah lagu, dan lagu populernya.
+
+### Player
+* Tap mini player atau swipe ke atas untuk membuka. Swipe ke samping untuk pindah lagu.
+* Cover besar (atau vinyl yang berputar, lihat Settings), judul, artis, seek bar, shuffle, previous, play, next, dan repeat.
+* Scroll ke atas untuk lihat kartu synced lyrics, lalu queue. Tap satu baris lirik untuk lompat ke bagian itu. Lirik juga bisa dibuka full screen.
+* Tombol radio menambahkan lagu yang mirip ke queue.
+
+### Song menu
+Tekan lama lagu mana pun untuk: *Putar berikutnya*, *Tambah ke antrian*, *Tambah lagu mirip ke antrian*, *Buka album*, *Buka artis*, dan *Bagikan* (share link web).
+
+### Settings
+* Tema: light, dark, atau ikut sistem.
+* Gaya player: cover kotak atau vinyl. Ukuran lirik: kecil, sedang, atau besar.
+* Autoplay lagu yang mirip kalau queue habis.
+* **Hemat data**: cover lebih kecil, dan lagu berikutnya tidak di-load duluan.
+* Hapus cache gambar, dan info versi aplikasi.
+
+---
+
+## 3. Playback
+
+* stream-nya sama dengan yang dipakai web.
+* **Preload**: lagu berikutnya mulai di-load sebelum lagu sekarang habis, jadi tersambung tanpa jeda. Fitur ini mati kalau *Hemat data* aktif.
+* **Mulai dan macet**: lagu mulai diputar setelah ada sekitar satu detik audio. Kalau sempat macet, aplikasi menunggu beberapa detik audio dulu, jadi di sinyal jelek lagunya tidak putus-putus tiap detik.
+* **Layar mati** (v1.1.5): selama lagu diputar, aplikasi jalan sebagai media playback service dan menjaga CPU serta WiFi tetap aktif, jadi battery saver HP tidak memutus koneksinya. Begitu di-pause, semuanya dilepas.
+* **Koneksi putus**: audio yang sudah ada di buffer tetap diputar. Kalau buffer habis dan koneksi belum kembali, aplikasi terus coba lagi sampai berhasil atau kamu tekan Pause, dan langsung mencoba begitu HP online lagi. Lagu selalu lanjut dari detik terakhir.
+* **Macet**: lagu yang menunggu data lebih dari 15 detik tanpa error akan di-load ulang dari titik yang sama.
+* **Volume merata** (v1.1.8): lagu yang lebih keras dari -12 LUFS diturunkan ke level itu, jadi lagu pelan tidak tenggelam setelah lagu keras. Lihat [Volume Leveling](/id/docs/media/audio#volume-leveling).
+* **Skip cepat** (v1.1.7): kalau Next ditekan beberapa kali, yang di-load hanya lagu tujuan akhirnya. Lagu yang dilewati tidak dianggap koneksi putus.
+* **Shuffle** (v1.1.6): lagu tiap artis disebar rata di sepanjang daftar, mirip cara Spotify. Satu artis tidak akan diputar dua kali berturut-turut, kecuali lagunya memang lebih dari separuh daftar. Matikan shuffle, urutannya kembali seperti semula.
+* **Akhir daftar**: server menambahkan lagu yang mirip dan melewati yang sudah diputar. Kalau tidak ada, lanjut ke lagu acak dari katalog. Tekan Next di lagu terakhir juga sama. Kalau autoplay mati, lagu berhenti dan kembali ke 0:00.
+* **Kontrol**: play, pause, next, previous, dan seek dari notifikasi atau lock screen.
+
+---
+
+## 4. Offline & Cache
+
+* **Katalog**: langsung tampil dari HP, dan baru di-download lagi kalau katalog di server berubah.
+* **Cover dan foto**: disimpan di HP setelah pertama kali dilihat, sesuai ukuran yang dibutuhkan layar.
+* **Lirik**: lirik yang pernah dibuka disimpan, jadi bisa tampil tanpa koneksi. Kalau katalog berubah (atau setelah **Purge Cache**), lirik yang tersimpan dihapus dan di-download lagi saat lagunya diputar, jadi lirik hasil re-sync ikut sampai ke HP (v1.1.7).
+* **Tanpa koneksi**: muncul banner kalau server tidak bisa dijangkau. Katalog, cover, dan lirik yang tersimpan tetap bisa dipakai. Fitur yang butuh server menunggu sampai server kembali.
+* **Maintenance**: saat maintenance, aplikasi menampilkan layar khusus dengan pesan dari tim, bukan halaman kosong. Lihat [Maintenance Mode](/id/docs/operations/maintenance).
+
+---
+
+## 5. Project Layout
+
+```text
+lament_mobile/lib
+├── main.dart          entry point, theme, splash
+├── core/              data, playback, theme
+│   ├── api_service    katalog, search, lirik, cache
+│   ├── now_playing    player, queue, preload, retry
+│   ├── panel          panel player yang ikut gerakan jari
+│   └── theme          warna, font, skala teks
+├── models/            Track
+├── providers/         setting yang disimpan di HP
+├── screens/           home, cari (Browse), library, detail, player, lyrics, queue, settings, splash
+└── widgets/           cover, mini player, menu lagu, vinyl, komponen bersama
+```
+
+### Sizes
+Layout ditulis dalam **u**, dengan `1u = lebar layar / 222`, jadi proporsinya sama di HP apa pun. Teks dikali `0.78` dan ikon `0.85` supaya ukurannya pas. Warna dan font (Space Grotesk untuk judul, DM Sans untuk isi) sama dengan web.
+
+### Building
+```bash
+flutter pub get
+flutter build apk --release --split-per-abi
+flutter build apk --release                # APK universal
+```
+Release build butuh setting tambahan lewat `--dart-define-from-file`. Minta ke maintainer, karena file-nya tidak ada di repo.
