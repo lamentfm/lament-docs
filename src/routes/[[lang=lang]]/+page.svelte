@@ -1,20 +1,23 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { href, t } from '$lib/i18n';
 	import { ArrowRight, Globe } from 'lucide-svelte';
 	import { IconBrandGithub } from '@tabler/icons-svelte';
 	import Logo from '$lib/components/ui/Logo.svelte';
 </script>
 
 <svelte:head>
-	<title>Lament Docs - Music Streaming Infrastructure</title>
+	<title>Lament Docs - {t('Music Streaming Infrastructure')}</title>
 	<meta
 		name="description"
-		content="Music streaming infrastructure and discovery platform. Edge-deployed API, HLS audio streaming, and multi-repo system."
+		content={t(
+			'Music streaming infrastructure and discovery platform. Edge-deployed API, HLS audio streaming, and multi-repo system.'
+		)}
 	/>
-	<meta property="og:title" content="Lament - Music Streaming Infrastructure" />
+	<meta property="og:title" content="Lament - {t('Music Streaming Infrastructure')}" />
 	<meta
 		property="og:description"
-		content="Music streaming infrastructure and discovery platform."
+		content={t('Music streaming infrastructure and discovery platform')}
 	/>
 	<meta property="og:type" content="website" />
 </svelte:head>
@@ -33,23 +36,23 @@
 			<Logo size="100px" class="text-accent" />
 		</div>
 		<h1 class="text-3xl font-semibold tracking-tight text-balance text-text-primary sm:text-4xl">
-			Music streaming infrastructure and discovery platform
+			{t('Music streaming infrastructure and discovery platform')}
 		</h1>
 		<p
 			class="animate-in fade-in slide-in-from-bottom-4 mx-auto mt-4 max-w-xl text-sm leading-relaxed text-text-primary delay-200 duration-700"
 		>
-			Multi repository music discovery platform powered by Bun, featuring automated metadata
-			ingestion from YouTube, Last.fm, and Deezer, HLS audio streaming, a dual authenticated Edge
-			API, and a SvelteKit frontend.
+			{t(
+				'Multi repository music discovery platform powered by Bun, featuring automated metadata ingestion from YouTube, Last.fm, and Deezer, HLS audio streaming, a dual authenticated Edge API, and a SvelteKit frontend.'
+			)}
 		</p>
 		<div
 			class="animate-in fade-in slide-in-from-bottom-4 fill-mode-both mt-8 flex flex-col items-center justify-center gap-3 delay-300 duration-700 sm:flex-row"
 		>
 			<a
-				href={resolve('/docs')}
+				href={resolve(href('/docs') as '/')}
 				class="inline-flex w-full items-center justify-center gap-2 rounded-md bg-accent px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-accent-hover sm:w-auto sm:min-w-37.5"
 			>
-				Documentation
+				{t('Documentation')}
 				<ArrowRight size={14} />
 			</a>
 			<a
