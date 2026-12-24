@@ -1,0 +1,73 @@
+---
+title: Installation
+description: Cara install dan setup semua repo Lament di lokal pakai Bun.
+section: Getting Started
+---
+
+## Prerequisites
+
+Lament jalan di atas **Bun**, runtime JavaScript yang ringan dan cepat start.
+
+- **Bun** 1.0+ (Wajib)
+- **Git**
+- **FFmpeg** (Wajib untuk pemrosesan audio di `lament-scrapper`)
+
+## Ecosystem Repositories
+
+Lament dipecah jadi beberapa repo di organisasi GitHub [lamentfm](https://github.com/lamentfm):
+
+```bash
+git clone https://github.com/lamentfm/lament.git          # SvelteKit Web Client
+git clone https://github.com/lamentfm/lament-api.git      # Closed Hono Edge REST API
+git clone https://github.com/lamentfm/lament-scrapper.git # Audio Scraper & HLS Processor
+git clone https://github.com/lamentfm/lament-docs.git     # SvelteKit Documentation App
+```
+
+## Install Dependencies
+
+Jalankan `bun install` di root tiap repo:
+
+### Frontend Client (`lament`)
+
+```bash
+cd lament
+bun install
+```
+
+### API Server (`lament-api`)
+
+```bash
+cd lament-api
+bun install
+```
+
+### Scraper Pipeline (`lament-scrapper`)
+
+```bash
+cd lament-scrapper
+bun install
+```
+
+### Documentation App (`lament-docs`)
+
+```bash
+cd lament-docs
+bun install
+```
+
+## Start Development Servers
+
+Tiap service jalan sendiri-sendiri, semuanya pakai hot reload dari Bun:
+
+```bash
+# SvelteKit Web Client
+cd lament && bun run dev
+
+# Hono Edge API
+cd lament-api && bun run dev
+
+# Documentation Site
+cd lament-docs && bun run dev
+```
+
+Untuk setup environment variable, lihat [Local Development](/id/docs/getting-started/local-development).
