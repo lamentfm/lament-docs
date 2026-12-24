@@ -1,0 +1,36 @@
+---
+title: "v1.4.1 - Path Guard Security Middleware & Manual Cache Purge Optimization"
+date: "2026-09-09"
+version: "v1.4.1"
+---
+
+# v1.4.1 - Path Guard Security Middleware & Manual Cache Purge Optimization
+
+> [!IMPORTANT]
+> **Security & Infrastructure Release**: `PathGuardMiddleware` memblokir vulnerability scanner (WordPress, PHP, path sensitif) dengan HTTP 400, bukan 200 OK. Auto-polling dihapus dan diganti tombol Purge Cache di Lament Admin, supaya kuota Cloudflare Worker lebih hemat.
+
+---
+
+## 1. Path Guard Security Middleware (`lament-api`)
+
+`lament-api` sekarang terlindung dari bot yang mencoba-coba path aneh:
+
+- **Path & Query Probing Protection**:
+  - `PathGuardMiddleware` (`path-guard.middleware.ts`) dipasang di entry point Node/bun (`src/index.ts`) dan Cloudflare Worker (`src/index-edge.ts`).
+  - Yang diblokir: path exploit yang umum (`.php`, `wp-json`, `wp-admin`, `wp-login`, `phpmyadmin`, `.env`, `.git`, dll.) dan query yang mencurigakan (`rest_route`, `wp_`, `page=gravitysmtp`).
+  - Request seperti itu langsung dibalas `400 Bad Request` dengan body `{ success: false, error: { code: "E_BLOCKED", message: "Invalid request path or parameters" } }`, bukan lagi `200 OK`.
+
+---
+
+## 2. Manual Cache Management & Auto-Poll Removal (`lament-api`, `lament-admin` & `lament`)
+
+Sync dibuat lebih hemat request:
+
+- **Manual Purge Cache API (`POST /cache/purge`)**:
+  - Endpoint baru `POST /cache/purge` di `lament-api`, hanya bisa dipakai dengan master key (`MasterOnly`).
+  - Mengosongkan LRU cache track/artis di memory dan menaikkan `catalog_version` di database.
+- **Admin Cache Purge Interface (`lament-admin`)**:
+  - Card **Cache Management** baru di halaman Settings admin, lengkap dengan notifikasi toast.
+- **Resource Optimization (`lament`)**:
+  - Polling 30 detik dan listener fokus tab dihapus dari `sync.svelte.ts`.
+  - Hemat ~1.500 request per hari per sesi aktif. Katalog tetap di-update saat aplikasi dibuka dan setelah purge manual.
