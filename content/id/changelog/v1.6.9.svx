@@ -1,0 +1,33 @@
+---
+title: "v1.6.9 - Lament Android v1.1.7: Skip yang Bersih dan Lirik Terbaru"
+date: "2026-12-22"
+version: "v1.6.9"
+---
+
+# v1.6.9 - Lament Android v1.1.7: Skip yang Bersih dan Lirik Terbaru
+
+> [!NOTE]
+> **Patch Release**: melewati beberapa lagu tidak lagi memutar intro dua kali, lirik yang sudah diperbaiki sekarang sampai ke HP, dan pencarian web mendapat *Play next*. Lament Android v1.1.7 tinggal di-install di atas v1.1.6 tanpa uninstall, data di HP tetap aman.
+
+---
+
+## Mobile App (`lament-mobile`) v1.1.7
+
+Download: [github.com/lamentfm/lament-mobile/releases/tag/v1.1.7](https://github.com/lamentfm/lament-mobile/releases/tag/v1.1.7)
+
+- **Skip cepat**: menekan Next beberapa kali berturut-turut (misalnya dari lagu 1 ke lagu 5) memutar detik-detik awal lagu terakhir, lalu memulainya lagi dari awal. Lagu terlewat yang masih di-load dianggap koneksi putus dan dicoba lagi. Sekarang itu diabaikan, jadi hanya lagu tujuan yang diputar.
+- **Lirik terbaru**: dulu lirik disimpan di HP selamanya, jadi lagu yang di-re-sync tetap memakai timing lama di HP yang pernah membukanya. Sekarang lirik tersimpan dihapus saat katalog berubah (atau setelah **Purge Cache**) dan di-download lagi saat tiap lagu diputar. Lirik yang disimpan oleh v1.1.6 dan sebelumnya tidak dipakai setelah update.
+
+## Web App (`lament`)
+
+- **Play next dari pencarian**: setiap lagu di hasil pencarian punya tombol *Play next* (saat hover dengan mouse, selalu terlihat di layar sentuh). Pencarian tetap terbuka, jadi beberapa lagu bisa dimasukkan ke queue sekaligus.
+- **Pemberitahuan queue** seperti "plays next" sekarang tampil di atas jendela pencarian, bukan di belakangnya.
+
+## Katalog & Lirik
+
+- **Hometown Glory** (Adele): liriknya memakai timing dari single edit yang lebih pendek, jadi mendahului versi album sekitar satu menit. Sekarang memakai entri LRCLIB dengan durasi album.
+- **Always** (Isak Danielson): lirik dimajukan sekitar 1,7 detik supaya pas dengan vokalnya.
+- **Diamonds**: yang ditambahkan ternyata versi cover berjudul "Diamonds in the Sky", bukan versi asli Rihanna. Versi aslinya sekarang ada di katalog dan cover itu dihapus.
+- **Versi asli**: tujuh lagu ternyata versi sesi, live, akustik, extended, atau cover, misalnya "Without You - BBC Session" dari Oh Wonder, yang juga terdengar lebih pelan dari yang lain. Semuanya diganti dengan versi studio asli. Remix dan edit DJ tetap ada.
+- **Cover kotak**: lagu yang hanya ada di YouTube memakai thumbnail video 16:9 sebagai cover. Scraper sekarang memotongnya ke kotak di tengah, dan 8 cover yang tidak kotak sudah diperbaiki.
+- **`lrclib_sync.py --lrclib-id`**: menulis entri LRCLIB pilihan kalau pilihan otomatisnya punya durasi yang benar tapi timing yang salah. Lihat [Lyrics Architecture](/id/docs/media/lyrics).
