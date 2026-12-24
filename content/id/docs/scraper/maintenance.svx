@@ -1,0 +1,82 @@
+---
+title: Catalog Maintenance
+description: Cara memperbaiki lagu yang sudah ada (versi salah, audio, metadata, lirik, foto artis) pakai script scraper dan panel admin.
+section: Scraper
+---
+
+## Quick Reference
+
+| Tugas | Caranya |
+|---|---|
+| Menambah lagu | `npm run add "Artist - Title"` (tambahkan `dry-run` untuk mengecek dulu) |
+| Menambah lagu yang hanya ada di YouTube (edit, remix) | `npm run add "Artist A, Artist B - Title \| <YouTube URL>"`: memakai audio persis dari video itu. Metadata dari Deezer kalau artis pertama punya lagu itu, kalau tidak, judul dan artis dipakai sesuai yang diketik, dengan thumbnail video dipotong kotak sebagai cover dan tanpa album |
+| Menambah lagu dari file (misalnya WAV dari artisnya) | `npm run add "Artist - Title \| <YouTube URL> \| <file path>"`: audio dari file, videonya hanya untuk cover. Tambahkan `\| <image URL>` di akhir untuk memakai cover lain |
+| Mencari ID track | `npm run lookup "title or artist"` |
+| Mengganti audio dengan video tertentu | `npm run rescrape:audio track-id <ID> url "<YT Music URL>" force` |
+| Mengganti audio dengan file | `npm run rescrape:audio track-id <ID> file "<file path>"` |
+| Mengubah judul, artis, album, cover, atau durasi | Panel admin, **Tracks**, edit barisnya |
+| Mengganti nama track dari CLI | `npm run repair:title <ID> "New Title"` |
+| Memindahkan track ke album studionya | `npm run repair:album <ID> [<ID> ...]` (laporan), lalu tambahkan `apply` |
+| Re-sync lirik satu lagu | `venv\Scripts\python lrclib_sync.py --track-id <ID>` (di `calibrate`) |
+| Memakai entri LRCLIB tertentu | `venv\Scripts\python lrclib_sync.py --track-id <ID> --lrclib-id <N>` |
+| Mengembalikan lirik sebelumnya | `venv\Scripts\python lrclib_sync.py --restore <ID>` |
+| Mengisi foto artis yang belum ada | `npm run backfill:artists` (laporan), lalu `npm run backfill:artists apply` |
+| Mengambil ulang foto artis tertentu | `npm run backfill:artists only "Artist A,Artist B" apply` |
+| Supaya perubahan muncul di aplikasi | Panel admin, **Settings**, **Purge Cache** |
+
+Script yang mengubah data hanya menampilkan laporan, kecuali command-nya pakai `apply` atau menyebut satu track tertentu. Di PowerShell, tulis flag sebagai kata biasa (`apply`, `only`, `force`, `dry-run`), karena npm di sana menelan `--`.
+
+---
+
+## Recipe: Replace a Live or Wrong Version
+
+Pakai cara ini kalau lagu yang diputar ternyata versi live, remix, atau MV, bukan versi studio.
+
+1. **Cari track-nya**: `npm run lookup "song title"`, lalu catat ID track-nya.
+2. **Pilih audio yang benar**: buka versi studionya di YouTube Music, lalu copy URL `watch?v=`-nya.
+3. **Ganti audionya**:
+   ```bash
+   npm run rescrape:audio track-id <ID> url "https://music.youtube.com/watch?v=XXXX" force
+   ```
+   `url` melewati pencarian dan pengecekan ±3 detik, lalu menyimpan durasi yang baru. `force` dipakai kalau track-nya sudah pernah di-re-scrape.
+4. **Perbaiki metadatanya**: di panel admin, ganti judul, album, dan cover sesuai rilis studionya (hapus "(Live)", pindahkan ke album studio).
+5. **Re-sync liriknya** ke durasi yang baru:
+   ```bash
+   cd calibrate
+   venv\Scripts\python lrclib_sync.py --track-id <ID> --dry-run
+   venv\Scripts\python lrclib_sync.py --track-id <ID>
+   ```
+6. **Purge Cache** di panel admin supaya perubahannya sampai ke web dan aplikasi mobile.
+
+---
+
+## Artist Photos
+
+`backfill:artists` mencari tiap artis di Deezer (namanya harus sama persis), lalu di AudioDB. Fotonya di-upload lengkap dengan ukuran WebP, dan data artisnya di-update.
+
+- Tanpa argumen, yang diproses hanya artis yang **belum** punya foto.
+- `only "A,B"` mengambil ulang foto artis yang disebut, walaupun sudah punya (misalnya fotonya rusak atau salah).
+- Gambar placeholder kosong dari Deezer ditolak, jadi artis yang memang tidak punya foto dibiarkan kosong.
+- Kalau pakai `apply`, versi katalog otomatis naik.
+
+---
+
+## Repair Scripts
+
+| Script | Kegunaan |
+|---|---|
+| `npm run repair` | Memisahkan artis yang tergabung dalam satu nama dan memperbaiki album palsu yang dinamai seperti track. Hanya laporan, `--apply` untuk menulis (dari Git Bash) |
+| `npm run repair:audio <ID> "<YouTube URL>" [--start MM:SS] [--end MM:SS]` | Mengganti audio satu track dari video YouTube mana pun, bisa dipotong |
+| `npm run repair:title <ID> "New Title"` | Mengganti nama satu track |
+| `npm run repair:album <ID> [...] [apply]` | Memasukkan track ke album studio paling awal yang tercatat di Deezer, bukan single atau kompilasi. Hanya laporan tanpa `apply`; cek setiap usulan sebelum diterapkan. Kalau pencarian tidak menemukan album studionya, berikan `<ID>=<Deezer track ID>` untuk memakai album dari track Deezer itu |
+| `npm run repair:tracks` | Mengarahkan cover track ke cover WebP albumnya setelah migrasi |
+| `npm run reconcile` | Membandingkan folder audio yang tersimpan dengan track: audio yang tidak dipakai track mana pun, dan track yang audionya hilang. Hanya laporan |
+| `npm run match` | Preview `songs.json`: cek metadata dan audio yang akan dipilih, tanpa download |
+| `npm run export:songs` | Menulis seluruh katalog ke `songs.json` sebagai baris "Artist - Title" |
+| `npm run migrate:webp` | Script sekali jalan untuk memindahkan gambar artis dan album ke WebP |
+
+---
+
+## Setelah Perubahan Manual
+
+Perubahan dari script (kecuali `backfill:artists apply`) atau langsung di database tidak otomatis sampai ke aplikasi. Setelah selesai, tekan **Purge Cache** di halaman **Settings** panel admin, nanti aplikasi mobile mengecek versi katalog dan me-reload daftarnya.
