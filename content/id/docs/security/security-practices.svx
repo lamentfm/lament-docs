@@ -1,0 +1,134 @@
+---
+title: Security Practices
+description: Rule Cloudflare WAF, rate limiting, CORS, dan sanitasi input di Lament.
+section: Security
+---
+
+## Security Hardening Measures
+
+### 1. Cloudflare WAF Custom Block Rules
+
+Lament pakai custom rule di Cloudflare Web Application Firewall (WAF) untuk langsung menolak request ke path sensitif, config environment, SSH key, dump database, scan halaman admin, dan hotlink `/hls/`.
+
+```sql
+(http.request.uri.path contains "/.env") or
+(http.request.uri.path contains "/.git/config") or
+(http.request.uri.path contains "/.git/HEAD") or
+(http.request.uri.path contains "/wp-config.php") or
+(http.request.uri.path contains "/.htaccess") or
+(http.request.uri.path contains "/.htpasswd") or
+(http.request.uri.path contains "/.ssh/id_rsa") or
+(http.request.uri.path contains "/.aws/credentials") or
+(http.request.uri.path contains "/docker-compose.yml") or
+(http.request.uri.path contains "/web.config") or
+(http.request.uri.path contains "/id_rsa") or
+(http.request.uri.path contains "/credentials.json") or
+(http.request.uri.path contains "/secrets.yml") or
+(http.request.uri.path contains "/secrets.yaml") or
+(http.request.uri.path contains "/.npmrc") or
+(http.request.uri.path contains "/.gitlab-ci.yml") or
+(http.request.uri.path contains "/cmd_") or
+(http.request.uri.path contains "/cmd.") or
+(http.request.uri.path contains "/shell") or
+(http.request.uri.path contains "/phpmyadmin") or
+(http.request.uri.path contains "/xmlrpc.php") or
+(http.request.uri.path contains "/wp-admin") or
+(http.request.uri.path contains "/wp-login") or
+(http.request.uri.path contains "/eval-stdin") or
+(http.request.uri.path contains "/vendor/") or
+(http.request.uri.path contains "/composer.") or
+(http.request.uri.path contains "/backup") or
+(http.request.uri.path contains "/install.php") or
+(http.request.uri.path contains "/setup.php") or
+(http.request.uri.path contains "/admin.php") or
+(http.request.uri.path contains "/configuration.php") or
+(http.request.uri.path contains "/.svn/") or
+(http.request.uri.path contains "/.DS_Store") or
+(http.request.uri.path contains ".sql") or
+(http.request.uri.path contains ".bak") or
+(http.request.uri.path contains ".old") or
+(http.request.uri.path contains "/phpunit/") or
+(http.request.uri.path contains "/.vscode/") or
+(http.request.uri.path contains "/.idea/") or
+(http.request.uri.path contains "database.sqlite") or
+(http.request.uri.path contains "/.env.local") or
+(http.request.uri.path contains "/.env.production") or
+(http.request.uri.path contains "/.env.backup") or
+(http.request.uri.path contains "/.git/") or
+(http.request.uri.path contains "/.hg/") or
+(http.request.uri.path contains "/.aws/config") or
+(http.request.uri.path contains "/.azure/") or
+(http.request.uri.path contains "/.docker/config.json") or
+(http.request.uri.path contains "/.kube/config") or
+(http.request.uri.path contains "serviceaccount.json") or
+(http.request.uri.path contains "/.netrc") or
+(http.request.uri.path contains "/.travis.yml") or
+(http.request.uri.path contains "/.circleci/") or
+(http.request.uri.path contains "/.yarnrc") or
+(http.request.uri.path contains "Pipfile") or
+(http.request.uri.path contains "dump.sql") or
+(http.request.uri.path contains ".sql.gz") or
+(http.request.uri.path contains ".mdb") or
+(http.request.uri.path contains "jwt.json") or
+(http.request.uri.path contains "auth.json") or
+(http.request.uri.path contains "/actuator") or
+(http.request.uri.path contains "/server-status") or
+(http.request.uri.path contains "/server-info") or
+(http.request.uri.path contains "/_profiler") or
+(http.request.uri.path contains "/telescope") or
+(http.request.uri.path contains "/console") or
+(http.request.uri.path contains "/hls/" and not (http.referer contains "lament.rynds.my.id" or http.referer contains "localhost" or http.referer contains "127.0.0.1" or http.referer == ""))
+```
+
+Yang diblokir rule ini:
+
+- **Direct `/hls/` Hotlinking Protection**: Request langsung ke `/hls/` diblokir, kecuali `http.referer`-nya domain yang diizinkan (`lament.rynds.my.id`), dev server lokal (`localhost`), atau dari aplikasi mobile native (referer kosong).
+- **Environment & Secret Defense**: Request yang mencari `.env`, `wp-config.php`, `id_rsa`, `credentials.json`, `secrets.yml`, `.aws/credentials`, `database.sqlite`, `dump.sql`, atau file `.bak` langsung ditolak.
+- **Admin & Vulnerability Probe Filtering**: Bot yang scan `/wp-admin`, `/phpmyadmin`, `/actuator`, `/_profiler`, `/telescope`, atau `/console` ditolak.
+
+---
+
+## 2. Cloudflare Global Rate Limiting WAF Rule
+
+Rule rate limiting di Cloudflare hanya bisa satu, jadi Lament pakai satu rule yang melindungi semua subdomain (`rynds.my.id`):
+
+```sql
+http.host eq "api.lament.rynds.my.id"
+```
+
+### Rate Limiting Parameters:
+- **Rate Threshold**: `15 request` per `10 detik` per IP (atau `60 request` per `1 menit`)
+- **Action**: `Block (429)` atau `Managed Challenge`
+
+> [!TIP]
+> Karena rate limiting-nya di edge Cloudflare, spam bot dan load test sudah dibuang sebelum sampai ke Cloudflare Workers, jadi tidak makan kuota harian Worker.
+
+---
+
+## 3. Anti-Scraping Direct Access Guard
+
+Proxy SvelteKit mengecek header `Sec-Fetch-Dest` dan `Sec-Fetch-Mode` dari browser di semua endpoint `/api/`:
+
+- **Direct Browser Navigation Block**: Request dengan `sec-fetch-dest: document` atau `sec-fetch-mode: navigate` (misalnya ada yang mengetik `/api/tracks` langsung di address bar) dibalas HTTP 403 Forbidden.
+- **Internal Fetch Passthrough**: `fetch()` dari aplikasi web sendiri (`sec-fetch-dest: empty` dan `sec-fetch-mode: cors`) tetap lolos.
+
+---
+
+## 4. Query & Limit Sanitization
+
+Parameter pagination (`?limit=`) dibatasi (max 30 di proxy frontend, max 50 di API) supaya datanya tidak bisa diambil sekaligus.
+
+---
+
+## 5. Constant-Time Key Comparison
+
+Supaya aman dari timing attack, `auth.middleware.ts` membandingkan `X-Master-Key` secara constant-time pakai HMAC dari Web Crypto (`crypto.subtle.sign`).
+
+---
+
+## 6. CORS Policy & Local Development
+
+Di production, origin yang boleh akses dicek tiap request berdasarkan environment variable `ALLOWED_ORIGINS`.
+
+- **Production Origins**: Hanya origin di `ALLOWED_ORIGINS` (`lament.rynds.my.id`, `docs.lament.rynds.my.id`, `dash.lament.rynds.my.id`) yang dapat header `Access-Control-Allow-Origin`.
+- **Local Development**: Origin `http://localhost:*` atau `http://127.0.0.1:*` otomatis diizinkan saat development.
