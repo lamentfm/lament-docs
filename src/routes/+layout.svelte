@@ -12,11 +12,18 @@
 
 	import { page } from '$app/state';
 	import Header from '$lib/components/Header.svelte';
+	import { langOf, localize } from '$lib/i18n';
 	import { renderCallouts } from '$lib/actions/renderCallouts';
 	import { renderMermaid } from '$lib/actions/renderMermaid';
 	import { copyCodeBlocks } from '$lib/actions/copyCodeBlocks';
 
+	const SITE = 'https://docs.lament.rynds.my.id';
+
 	let { children } = $props();
+
+	$effect(() => {
+		document.documentElement.lang = langOf(page.url.pathname);
+	});
 
 	const hideHeadrerRoutes = ['/login', '/register', '/forgot-password', '/reset-password'];
 
@@ -25,6 +32,14 @@
 
 <svelte:head>
 	<link rel="icon" href="/favicon.svg" />
+	{#if !page.error}
+		{@const en = SITE + localize(page.url.pathname, 'en')}
+		{@const id = SITE + localize(page.url.pathname, 'id')}
+		<link rel="canonical" href={langOf(page.url.pathname) === 'id' ? id : en} />
+		<link rel="alternate" hreflang="en" href={en} />
+		<link rel="alternate" hreflang="id" href={id} />
+		<link rel="alternate" hreflang="x-default" href={en} />
+	{/if}
 </svelte:head>
 
 {#if !shouldHidderHeader}
