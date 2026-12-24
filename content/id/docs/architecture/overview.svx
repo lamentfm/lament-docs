@@ -1,0 +1,41 @@
+---
+title: Overview
+description: Gambaran arsitektur Lament, repo apa saja yang ada dan bagaimana semuanya tersambung.
+section: Architecture
+---
+
+## Ecosystem Overview
+
+> [!IMPORTANT]
+> **Private & Proprietary API**
+> Lament dan API di belakangnya **private dan bukan open source**. Akses API untuk pihak ketiga ditutup, supaya sistemnya aman, hemat resource, dan tidak melewati kuota infrastruktur edge.
+
+Lament adalah platform streaming musik yang fokus ke playback cepat, metadata otomatis, dan akses yang aman.
+
+Lament tidak dibuat dalam satu codebase besar, tapi dipecah jadi beberapa repo di organisasi **lamentfm**:
+
+| Repo | Isinya | Tech Stack | Tugasnya |
+| --- | --- | --- | --- |
+| `lament` | Web player | SvelteKit, Svelte 5, Tailwind CSS v4, HLS.js | SSR, player, UI glassmorphism, API proxy |
+| `lament-api` | REST API di edge | Hono, Cloudflare Workers, Turso LibSQL, R2 | Dua lapis auth, ETag cache, manifest HLS, maintenance mode |
+| `lament-scrapper` | Scraper | Node.js, Bun, `yt-dlp`, `sharp`, Spotify, Last.fm, Deezer, iTunes | Ambil audio tanpa re-encode, optimasi gambar, parsing LRC |
+| `lament-docs` | Docs | SvelteKit, Svelte 5, MDsveX | Dokumentasi developer, arsitektur, dan API |
+| `lament-mobile` | Mobile app | Flutter, Dart | Player Android yang bisa dipakai offline (iOS belum ada) |
+| `lament-admin` | Admin dashboard | SvelteKit, Tailwind CSS | Kelola konten, client key, dan analytics |
+| `calibrate` | Lyric alignment tool | Python, `stable-whisper`, FFmpeg | AI forced alignment untuk re-sync lirik yang meleset |
+
+---
+
+## Architectural Principles
+
+### 1. Zero Direct Backend Exposure (Proxy Architecture)
+Browser dan aplikasi client tidak pernah akses database atau endpoint admin secara langsung. Semua request dari web lewat proxy route SvelteKit (`+server.ts`), yang menambahkan credential client (`x-api-key`) dan membersihkan response header.
+
+### 2. Native Quality Lossless Extraction
+Scraper mengambil audio asli (`.m4a` AAC / Opus `.webm`) langsung dari YouTube lewat `yt-dlp`. Audionya disimpan di container aslinya tanpa re-encode, jadi kualitasnya tidak turun.
+
+### 3. Edge-First HLS Delivery
+Audio dipecah jadi segment HLS (`.ts`) dan manifest (`.m3u8`), lalu disimpan di Cloudflare R2 (`cdn.lament.rynds.my.id`).
+
+### 4. Distributed State & Caching
+Metadata disimpan di Turso LibSQL (SQLite di edge). Request baca yang sering dipakai lewat LRU cache di memory dan validasi HTTP ETag (`304 Not Modified`).
