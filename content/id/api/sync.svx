@@ -1,0 +1,53 @@
+---
+title: Sync
+description: Endpoint versi dan sync katalog musik secara real-time untuk invalidation cache client.
+section: Sync
+---
+
+## Get Catalog Sync Version
+
+```http
+GET /sync/version
+```
+
+Mengembalikan timestamp `catalog_version` yang aktif dari database. Aplikasi client (player web dan aplikasi mobile) mengecek endpoint publik ini untuk mendeteksi track yang baru di-scrape, perubahan metadata, atau update katalog, lalu membuang storage lokal yang lama tanpa perlu purge cache manual.
+
+---
+
+## Public Access Notice
+
+> [!NOTE]
+> Endpoint ini bisa diakses publik dan tidak membutuhkan header `x-api-key`, sehingga edge worker dan client web bisa mengeceknya di background dengan ringan.
+
+## Edge Cache (since v1.6.0)
+
+Versi di-cache sebentar di edge, jadi endpoint ini menjawab dengan cepat. Versi katalog baru sampai ke client dalam sekitar 30 detik.
+
+---
+
+## Response (`200 OK`)
+
+```json
+{
+  "version": 1788609521650,
+  "timestamp": 1788609521650
+}
+```
+
+### Response Fields
+
+| Field | Tipe | Deskripsi |
+| --- | --- | --- |
+| `version` | number | Timestamp Unix dalam milidetik yang mewakili versi katalog aktif |
+| `timestamp` | number | Timestamp response |
+
+---
+
+## Client Integration
+
+Kedua client menyimpan versi terakhir yang mereka lihat dan membandingkannya dengan endpoint ini:
+
+- **Web (`lament`)**: mengecek sekali saat halaman di-load, lewat server route `/api/sync/version` miliknya sendiri. Kalau versinya lebih baru, web mengosongkan cache katalog, menyimpan versi baru, dan me-reload data halaman dengan `invalidateAll()`. Tidak ada polling di background.
+- **Mobile (`lament-mobile`)**: mengecek saat aplikasi dibuka. Katalog yang tersimpan langsung ditampilkan dan di-download lagi hanya kalau versinya berubah.
+
+Versi berubah pada setiap penulisan track, album, atau artis lewat API, dan pada `POST /cache/purge`.
