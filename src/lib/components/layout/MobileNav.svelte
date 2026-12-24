@@ -2,6 +2,7 @@
 	import { X } from 'lucide-svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
+	import { href, isActive, t } from '$lib/i18n';
 
 	let {
 		open = false,
@@ -20,19 +21,14 @@
 		{ label: 'GitHub', href: 'https://github.com/lamentfm', external: true }
 	];
 
-	function isActive(href: string): boolean {
-		if (href === '/') return page.url.pathname === '/';
-		return page.url.pathname.startsWith(href);
-	}
-
 	// Same page lists the desktop sidebars show (loaded by the docs/api routes).
 	type Item = { slug: string; frontmatter: { title: string; method?: string } };
 	const groups = $derived.by((): { title: string; base: string; pages: Item[] }[] => {
 		const d = page.data as { sections?: { title: string; pages: Item[] }[]; allPages?: Item[] };
-		if (page.url.pathname.startsWith('/docs/') && d.sections)
+		if (isActive('/docs') && d.sections)
 			return d.sections.map((s) => ({ title: s.title, base: '/docs', pages: s.pages }));
-		if (page.url.pathname.startsWith('/api/') && d.allPages)
-			return [{ title: 'API Reference', base: '/api', pages: d.allPages }];
+		if (isActive('/api') && d.allPages)
+			return [{ title: t('API Reference'), base: '/api', pages: d.allPages }];
 		return [];
 	});
 
@@ -53,14 +49,14 @@
 	<!-- Drawer -->
 	<nav
 		class="border-surface-2 bg-surface-1 fixed inset-y-0 left-0 z-50 w-[85vw] max-w-80 overflow-y-auto overscroll-contain border-r p-4 md:hidden"
-		aria-label="Mobile navigation"
+		aria-label={t('Mobile navigation')}
 	>
 		<div class="mb-6 flex items-center justify-between">
-			<span class="text-text-primary text-sm font-semibold">Navigation</span>
+			<span class="text-text-primary text-sm font-semibold">{t('Navigation')}</span>
 			<button
 				onclick={onclose}
 				class="rounded-md text-text-primary hover:text-text-primary p-1"
-				aria-label="Close navigation"
+				aria-label={t('Close navigation')}
 			>
 				<X size={18} />
 			</button>
@@ -77,17 +73,17 @@
 							onclick={handleNavigate}
 							class="rounded-md block px-3 py-2 text-sm transition-colors text-text-primary hover:bg-surface-2 hover:text-text-primary"
 						>
-							{item.label}
+							{t(item.label)}
 						</a>
 					{:else}
 						<a
-							href={resolve(item.href as "/")}
+							href={resolve(href(item.href) as '/')}
 							onclick={handleNavigate}
 							class="rounded-md block px-3 py-2 text-sm transition-colors {isActive(item.href)
 								? 'bg-surface-2 text-text-primary font-medium'
 								: 'text-text-primary hover:bg-surface-2 hover:text-text-primary'}"
 						>
-							{item.label}
+							{t(item.label)}
 						</a>
 					{/if}
 				</li>
@@ -101,14 +97,15 @@
 				</h4>
 				<ul class="space-y-0.5">
 					{#each group.pages as item (item.slug)}
-						{@const href = `${group.base}/${item.slug}`}
+						{@const path = `${group.base}/${item.slug}`}
 						<li>
 							<a
-								href={resolve(href as '/')}
+								href={resolve(href(path) as '/')}
 								onclick={handleNavigate}
-								aria-current={page.url.pathname === href ? 'page' : undefined}
-								class="flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors {page.url
-									.pathname === href
+								aria-current={isActive(path) ? 'page' : undefined}
+								class="flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors {isActive(
+									path
+								)
 									? 'bg-accent-glow font-medium text-accent'
 									: 'text-text-secondary hover:bg-surface-2 hover:text-text-primary'}"
 							>
