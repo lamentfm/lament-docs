@@ -1,0 +1,77 @@
+---
+title: Scraper Architecture
+description: Cara lament-scrapper mengubah nama lagu jadi track yang siap diputar, dari metadata sampai masuk database.
+section: Scraper
+---
+
+## Apa Itu
+
+`lament-scrapper` adalah CLI Node.js yang dijalankan di komputer developer. Ini satu-satunya cara menambah lagu ke Lament. Scraper langsung terhubung ke Turso dan R2, tidak lewat `lament-api`.
+
+## Satu Lagu, dari Awal sampai Akhir
+
+```mermaid
+flowchart TD
+    In["Input: 'Artis - Judul', link Deezer, atau 'Artis - Judul | link YouTube'"] --> Dup1{"Sudah ada di katalog?"}
+    Dup1 -- ya --> Skip["Lewati"]
+    Dup1 -- tidak --> Meta["1. Metadata dari Deezer"]
+    Meta --> Audio["2. Audio studio dari YouTube Music, selisih durasi maksimal 3 detik"]
+    Audio --> Verify["3. Download AAC, cek durasi dengan ffprobe"]
+    Verify --> Dup2{"Duplikat setelah di-download?"}
+    Dup2 -- ya --> Skip
+    Dup2 -- tidak --> Par["4. Dikerjakan paralel"]
+    Par --> HLS["HLS: segment 10 detik ke R2"]
+    Par --> Img["Gambar: cover lagu, cover album, foto artis, masing-masing 4 file"]
+    Par --> Lyr["Lirik: synced dari LRCLIB, fallback ke Genius"]
+    HLS --> DB["5. Simpan ke Turso: artist, album, track, track_artists, categories, lyrics"]
+    Img --> DB
+    Lyr --> DB
+    DB --> Clean["6. Hapus file audio lokal"]
+```
+
+---
+
+## Langkah demi Langkah
+
+### 1. Metadata (Deezer)
+
+Dari Deezer kita dapat judul, artis, tanggal rilis, durasi, ISRC, cover, foto artis, dan genre. Yang dipilih selalu hasil yang artisnya sesuai, jadi tidak akan terbawa versi cover dari orang lain.
+
+**Pilihan album.** Dari semua versi yang cocok, scraper mengambil **album studio** paling awal dari artis yang sama (`record_type = album`). Album best-of dan greatest hits dilewati. Kalau lagunya hanya ada di kompilasi, track disimpan tanpa album, sebagai single.
+
+### 2. Studio audio (YouTube Music)
+
+Scraper mencari di tab *Songs* pakai `Artist Title`, lalu `Artist Title Album`. Yang dipakai adalah hasil pertama yang durasinya beda maksimal **3 detik** dari Deezer. Music video, versi live, dan versi sped-up otomatis tidak lolos.
+
+**Pakai video tertentu.** Untuk lagu yang hanya ada di YouTube (edit, remix), pakai `Artist - Title | <YouTube link>`. Pencarian dilewati dan video itu yang dipakai. Metadata tetap dari Deezer kalau artisnya sama persis, kalau tidak, diambil dari videonya.
+
+### 3. Download and verify
+
+`yt-dlp` men-download AAC native (`itag 140`), lalu `ffprobe` mengecek durasi aslinya. Kalau tidak cocok, file-nya ditolak.
+
+### 4. Upload, in parallel
+
+- **HLS**: FFmpeg copy AAC-nya ke segment `.ts` 10 detik tanpa re-encode. Segment di-upload dulu, `playlist.m3u8` paling akhir.
+- **Gambar**: cover lagu dan album pakai cover 1000 px dari Deezer (atau thumbnail video yang di-crop kotak, untuk lagu yang hanya ada di YouTube). Foto artis dari Deezer, lalu TheAudioDB. Tiap gambar jadi 4 file di R2, lihat [Storage Infrastructure](/id/docs/infrastructure/storage). Artis yang sudah punya foto tidak di-upload lagi.
+- **Lirik**: synced lyrics dari LRCLIB yang durasinya cocok. Kalau LRCLIB tidak punya, pakai teks biasa dari Genius.
+
+### 5. Database
+
+Artis, album, track, relasi track-artis, kategori (dari genre Deezer), dan lirik ditulis satu per satu. Artis dipisah berdasarkan koma, jadi artis featuring punya data sendiri dan masuk ke `track_artists`.
+
+---
+
+## Duplicate Checks
+
+Lagu dilewati kalau salah satu ini sudah ada:
+
+- `original_id` yang sama (id dari sumbernya, diambil dari link kalau ada, kolomnya `UNIQUE`), atau
+- **judul dan artis** yang sama persis.
+
+Pengecekannya dua kali: sebelum download, dan sesudahnya pakai metadata final. Lagu dengan judul sama dari artis berbeda tetap boleh.
+
+---
+
+## Setelah Menambah
+
+Scraper **tidak** menaikkan `catalog_version`. Naikkan sendiri sekali setelah selesai satu batch, lewat **Purge Cache** di halaman Settings admin (`POST /cache/purge`), supaya web dan aplikasi mobile mengambil katalog baru. Kalau nanti perlu memperbaiki judul, album, audio, atau foto, lihat [Catalog Maintenance](/id/docs/scraper/maintenance).
