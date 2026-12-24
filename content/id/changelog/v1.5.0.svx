@@ -1,0 +1,88 @@
+---
+title: "v1.5.0 - Studio Audio Re-Scrape, Deezer Metadata Pipeline, LRCLIB Lyrics Sync & Resilient Playback"
+date: "2026-12-06"
+version: "v1.5.0"
+---
+
+# v1.5.0 - Studio Audio Re-Scrape, Deezer Metadata Pipeline, LRCLIB Lyrics Sync & Resilient Playback
+
+> [!IMPORTANT]
+> **Major Release**: seluruh katalog (~500 track) di-re-scrape pakai **audio studio yang durasinya sudah dicek** dari YouTube Music, tanpa re-encode. Lagu baru sekarang lewat scraper yang dibuat ulang (metadata Deezer + audio studio YT Music, tanpa Spotify). Lirik di-re-sync dari LRCLIB, dan web player bisa recover dari error jaringan atau media, tidak lagi macet di tengah lagu.
+
+---
+
+## 1. Rebuilt Scraper: Deezer Metadata + YT Music Studio Audio (`lament-scrapper`)
+
+API Spotify tidak dipakai lagi (sekarang berbayar). Track baru lewat alur ini:
+
+```mermaid
+flowchart TD
+    Input["Artis - Judul / URL playlist, album, atau track Deezer"] --> Deezer["1. API publik Deezer: judul, artis, album, tahun, durasi, ISRC, cover XL, foto artis, genre"]
+    Deezer --> Search["2. Cari di 'Songs' YouTube Music (3 teratas per query)"]
+    Search --> Match{"|durasi YT - durasi Deezer| <= 3 detik?"}
+    Match -- Tidak --> Album["Ulangi query dengan nama album"]
+    Album --> Match
+    Match -- Ya --> Download["3. Download AAC native (itag 140)"]
+    Download --> Verify{"Durasi file dari ffprobe dalam 3 detik?"}
+    Verify -- Tidak --> Reject["Tolak track (tidak ada versi salah di katalog)"]
+    Verify -- Ya --> HLS["4. Stream copy HLS + upload ke R2 + simpan ke Turso"]
+```
+
+- **Deezer metadata (`src/sources/deezer.ts`)**: mencari pakai `artist:"" track:""` dulu, lalu yang lebih longgar, dan mengutamakan judul + artis yang sama persis. `/track/{id}` memberi ISRC, kontributor, dan tanggal rilis; `/album/{id}` memberi genre. Link playlist, album, dan track Deezer (termasuk link pendek) juga bisa dipakai.
+- **Studio audio only**: `ytsearch` yang lama sering dapat music video (misalnya MV *Sisa Rasa* 329 detik, padahal versi studionya 254 detik). Tab *Songs* di YT Music isinya rekaman studio, dan pengecekan durasi membuang MV, versi live, dan versi alternatif.
+- **File check**: file yang di-download dicek pakai `ffprobe` sebelum di-upload, karena metadata dari hasil search bisa salah.
+- **Removed title "bad pattern" filters**: sudah tidak perlu karena durasinya dicocokkan.
+- **Windows fix**: `yt-dlp` jalan dengan `PYTHONUTF8=1`, jadi judul non-ASCII tidak lagi membuat console cp1252 crash.
+
+Command baru (flag bisa ditulis sebagai kata biasa, karena npm di PowerShell menelan `--`):
+
+```bash
+npm run add "Hindia - Evaluasi" dry-run              # cek metadata + audio saja, tidak ada yang di-upload
+npm run add "Hindia - Evaluasi" "Tulus - Monokrom"   # tambah satu lagu atau lebih
+npm run add "https://www.deezer.com/playlist/123"    # ambil semua lagu dari playlist/album Deezer
+npm run add                                          # baca songs.json
+npm run add start 25                                 # lanjutkan songs.json dari item 25
+```
+
+---
+
+## 2. Audio-Only Catalog Re-Scrape (`lament-scrapper`)
+
+Metadata, gambar, dan ID track lama dari era Spotify tidak diubah. **Yang diganti hanya audionya**.
+
+- **`npm run rescrape:audio <N> | all | dry-run | title "X" | track-id ID | force`**: mencari audio studio yang cocok dengan durasi di database (±3 detik), men-download, mengecek, lalu upload ulang HLS-nya di **ID track yang sama**.
+- **Resumable batches**: track yang berhasil ditandai `tracks.source = 'ytmusic-rescrape'` dan dilewati di run berikutnya, jadi `npm run rescrape:audio 250` bisa diulang sampai semua katalog selesai (`force` untuk memproses ulang).
+- **Report**: tiap track dicatat di `rescrape_report.csv` (`replaced`, `same_source`, `no_match`, `bad_file`, `error`) dengan link YouTube lama dan baru, jadi gampang dicek. Di console, tiap track punya header `[n/total] Artist - Title`.
+- **Helper scripts**: `npm run export:songs` (DB → `songs.json`) dan `npm run match` (laporan CSV matching Deezer + YT Music, hanya pencarian).
+
+---
+
+## 3. Lossless HLS Packaging & Safe R2 Replacement (`lament-scrapper`)
+
+- **Stream copy**: kalau sumbernya AAC, FFmpeg membuat segment pakai `-c:a copy`, tanpa re-encode dan tanpa turun kualitas. Codec lain di-encode ke AAC 160k, dan audio yang dipotong ke AAC 128k.
+- **Safe replace order**: segment di-upload dulu, `playlist.m3u8` paling akhir, baru key lama yang tidak terpakai dihapus. Jadi kalau upload gagal di tengah jalan, lagunya tetap bisa diputar (dulu segment lama dihapus *sebelum* upload).
+
+---
+
+## 4. LRCLIB-First Lyrics Re-Sync (`calibrate`)
+
+Waktu AI alignment dites di *All Too Well (10 Minute Version)*, ketahuan lirik yang tersimpan ternyata salah (versi 5 menit). Dengan lirik yang benar pun, timing dari AI rata-rata terlambat ~0,6 detik. Makanya sekarang sumber utamanya lirik LRCLIB yang di-sync manusia:
+
+- **`lrclib_sync.py`**: mencari di `lrclib.net/api/search`, lalu memilih synced lyrics dengan durasi terdekat (maksimal beda 3 detik). Kalau seri, dilihat dari nama album, lalu id terkecil. Yang tidak punya `syncedLyrics` atau `duration` dilewati.
+- **Batch**: `--all [--dry-run] [--force]` menulis laporan ke `out/report[_dry].txt`. Lirik yang sudah synced (tag `[re:LRCLIB #id]`) dilewati.
+- **Rollback**: lirik asli di-backup ke `out/<track_id>.backup.lrc` (tidak pernah ditimpa), dan bisa dikembalikan pakai `--restore <track_id>`.
+- **AI fallback (`align_lyrics.py`)**: sekarang pakai Whisper `turbo` + isolasi vokal Demucs + `original_split=True`, dengan tebakan bahasa EN/ID otomatis, untuk track yang tidak ada di LRCLIB.
+- **Scraper**: saat menambah lagu baru, hasil LRCLIB yang durasinya beda lebih dari 3 detik sekarang ditolak.
+
+---
+
+## 5. Resilient Playback (`lament`)
+
+- **hls.js fatal error recovery**: kalau segment gagal di-load, dicoba lagi sampai 8 kali dengan backoff (1-8 detik, timeout TTFB 10 detik / load 30 detik). Error jaringan yang fatal memanggil `startLoad()`, error media yang fatal memanggil `recoverMediaError()`, sampai 3 kali (hitungannya reset tiap ada fragment yang berhasil). Lagu tidak lagi macet di tengah jalan kalau koneksinya jelek.
+
+---
+
+## 6. UI Polish (`lament`)
+
+- **Global tooltip**: satu `Tooltip.svelte` di layout menampilkan `aria-label` (atau `data-tooltip`) dari tombol atau link mana pun di device yang bisa hover. `data-tooltip-side="right"` dipakai di sidebar, menggantikan tooltip khusus yang lama.
+- **Silent catalog refresh**: toast "Katalog musik diperbarui" dihapus. Cache tetap di-refresh di background kalau versi katalog berubah.
