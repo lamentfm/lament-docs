@@ -1,0 +1,83 @@
+---
+title: "v1.3.0 - Practical Edge Optimization, Direct R2 CDN & WAF Hotlink Enforcement"
+date: "2024-08-30"
+version: "v1.3.0"
+---
+
+# v1.3.0 - Practical Edge Optimization, Direct R2 CDN & WAF Hotlink Enforcement
+
+> [!IMPORTANT]
+> **Fase 3, edge yang lebih praktis**: segment HLS tidak lagi lewat proxy dan langsung diambil dari Cloudflare R2 CDN, scraper liar diblokir WAF, frontend jalan di Cloudflare Pages, dan ada sprint 90 hari mengumpulkan metadata dari Spotify Premium.
+
+---
+
+## 1. Edge Architecture Paradigm Shift
+
+Makin banyak yang mendengarkan, makin kelihatan masalah di v1.2.0: **semua segment HLS (`.ts`) dan cover WebP lewat proxy di Worker** dengan token UUID.
+
+- Satu pendengar aktif menghasilkan **5.000 sampai 10.000 request Worker per hari**, karena tiap potongan audio 2-4 detik memanggil proxy.
+- Jatah gratis Cloudflare Workers hanya **100.000 request/hari**, jadi **10 sampai 20 user aktif** saja sudah menghabiskannya.
+
+Di **v1.3.0**, media diambil **langsung dari Edge CDN** dan dijaga oleh **Cloudflare WAF**:
+
+```mermaid
+flowchart TD
+    Client["SvelteKit App on Cloudflare Pages (lament)"] -->|1. Fetch Manifest /stream/:id/playlist.m3u8| Hono["Hono API (Workers)"]
+    Hono -->|2. Return Direct R2 CDN URLs| Client
+    Client -->|3. Direct Segmentt Request GET /hls/*.ts| WAF["Cloudflare Custom WAF Rules"]
+    WAF -->|4. Valid CORS / API Keys| R2["Cloudflare R2 Storage (cdn.lament.rynds.my.id)"]
+    WAF -- 403 Forbidden --> Blocked["Hotlinker / Scraping Bot"]
+    Client -->|5. Playback Finish Event| Webhook["POST /now-playing"]
+    Webhook --> DB["Increment t.play_count in Turso LibSQL"]
+```
+
+---
+
+## 2. Feature & System Breakdown
+
+### A. Direct R2 CDN Audio Streaming (`lament-api` & `lament`)
+- **Worker Proxy Bypass**: Playlist HLS (`.m3u8`) dan segment audio (`.ts`) dikirim langsung dari Cloudflare R2 CDN (`cdn.lament.rynds.my.id`).
+- **Popularity Tracking Webhook**: Ada endpoint `POST /now-playing`. Tiap lagu diputar, webhook ringan jalan di background dan menaikkan `t.play_count`, tanpa audio harus lewat Worker.
+
+### B. Edge WAF Protection & Rate Limiting (Cloudflare Firewall)
+- **Custom WAF Block Rule**: Pengecekan header dan origin pindah dari Worker ke **Cloudflare Custom WAF**:
+  ```text
+  (http.request.uri.path contains "/hls/" and not http.referer contains "lament.rynds.my.id" and not http.referer contains "localhost")
+  ```
+- **Hotlink & Bot Prevention**: Situs lain atau bot yang tidak punya `x-api-key` atau `x-master-key` valid langsung ditolak di edge Cloudflare.
+
+### C. Levenshtein Fuzzy Search Engine & Scoring Matrix (`lament-api`)
+- **Levenshtein Distance Matrix (`fuzzy.ts`)**: Fuzzy matching untuk nama artis (jarak maksimal 3) dan kategori/genre (jarak maksimal 2).
+- **Tokenized Single-Word Matching**: Query satu kata (`q`) dibandingkan dengan tiap kata di nama, jadi nama yang panjang tetap ditemukan.
+#### 4-Tier Relevance Score Matrix
+
+| Tingkat Kecocokan | Bobot Skor | Deskripsi |
+| --- | --- | --- |
+| **Cocok Judul** | **100** | Cocok dengan judul track (`tracks.title LIKE %q%`) |
+| **Cocok Artis** | **80** | Nama artis cocok lewat pencarian fuzzy Levenshtein |
+| **Cocok Kategori** | **60** | Kategori/genre cocok lewat pencarian fuzzy Levenshtein |
+| **Cocok Lirik** | **30** | Substring ditemukan di dalam lirik (`lyrics.content LIKE %q%`) |
+- **Multi-Tier Tiebreaker**: Kalau skornya sama, urutannya pakai `ORDER BY relevance_score DESC, t.play_count DESC, t.created_at DESC`.
+
+### D. Track Recommendation Engine (`getRecommendations`)
+- **Category Overlap Weighting**: Track dinilai dari banyaknya kategori/genre yang sama (`COUNT(tc.category_id) as shared_categories`).
+- **Popularity Fallback**: Kalau tidak ada kategori yang sama, pakai track populer dengan urutan `t.play_count DESC, RANDOM()`.
+
+### E. 90-Day Spotify Premium Batch Scraping Sprint (`lament-scrapper`)
+- **Spotify Premium API Integration**: Langganan Spotify Premium 3 bulan dipakai untuk mengumpulkan metadata, cover album, dan foto artis resolusi tinggi sebelum aksesnya makin dibatasi.
+- **Synchronized LRC Lyrics (LRCLIB Integration)**: Timestamp LRC yang presisi `[mm:ss.xx]` diambil dari LRCLIB API.
+- **8-Stage Content Sanitization (`cleanGeniusContent`)**: Membersihkan tag HTML, *"Read More"*, *"X Contributors"*, *"Translations"*, penanda `[Verse 1]`, `[Chorus]`, dan judul lagu yang dobel.
+- **Proportional Timing Fallback Algorithm**: Lirik yang belum synced otomatis diberi perkiraan timestamp:
+  ```text
+  step = durationMs / (plainLines.length + 1)
+  timestamp[i] = floor(step * (i + 1))
+  ```
+
+### F. Size-Based Image Variant Architecture
+- **Size-Based Image Variants**: Ukuran gambar diseragamkan seperti Spotify (`small`: 64px, `medium`: 300px, `large`: 640px, `original`).
+- **Automated WebP Compression**: Script `migrate:webp` di `lament-scrapper` mengubah cover lama ke WebP.
+
+### G. Multi-Client Ecosystem Expansion
+- **SvelteKit Web Player on Cloudflare Pages (`lament`)**: Web player di-deploy ke Cloudflare Pages (`lament.rynds.my.id`), pakai Svelte 5 Runes dan cache di edge.
+- **Flutter Mobile App (`lament-mobile`)**: API disiapkan juga untuk aplikasi Flutter (Android & iOS) dengan cache HLS lokal.
+- **Documentation Portal (`lament-docs`)**: Situs docs yang dibuat dengan SvelteKit dan Svelte 5 Runes, lengkap dengan flowchart Mermaid dan callout ala GitHub.
