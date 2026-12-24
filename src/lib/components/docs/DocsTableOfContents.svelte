@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { TocItem } from '$lib/types/docs';
-	// import { page } from '$app/state';
+	import { page } from '$app/state';
+	import { t } from '$lib/i18n';
 	import { tick } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 
@@ -19,12 +20,19 @@
 	let clickScrollTimeout: ReturnType<typeof setTimeout>;
 
 	$effect(() => {
-		// Track pathname dependency so TOC resets & re-scans on every page navigation
-		// const currentPath = page.url.pathname;
+		// Re-scan when the page or its language changes
+		void page.data.component;
 		if (typeof window === 'undefined') return;
 
 		let observer: IntersectionObserver | null = null;
 		let rafId: number;
+		const handleScroll = () => {
+			if (!isClickScrolling) {
+				cancelAnimationFrame(rafId);
+				rafId = requestAnimationFrame(updateActiveHeading);
+			}
+		};
+		let updateActiveHeading = () => {};
 
 		tick().then(() => {
 			intersectingIds.clear();
@@ -44,7 +52,7 @@
 
 			if (headings.length === 0) return;
 
-			const updateActiveHeading = () => {
+			updateActiveHeading = () => {
 				if (isClickScrolling) return;
 
 				const scrollY = window.scrollY;
@@ -90,18 +98,12 @@
 			headings.forEach((h) => observer?.observe(h));
 			updateActiveHeading();
 
-			const handleScroll = () => {
-				if (!isClickScrolling) {
-					cancelAnimationFrame(rafId);
-					rafId = requestAnimationFrame(updateActiveHeading);
-				}
-			};
-
 			window.addEventListener('scroll', handleScroll, { passive: true });
 		});
 
 		return () => {
 			if (observer) observer.disconnect();
+			window.removeEventListener('scroll', handleScroll);
 			cancelAnimationFrame(rafId);
 		};
 	});
@@ -117,9 +119,9 @@
 </script>
 
 {#if items.length > 0}
-	<nav class="px-4 py-4" aria-label="On this page">
+	<nav class="px-4 py-4" aria-label={t('On this page')}>
 		<h4 class="mb-3 text-sm font-semibold tracking-wider text-text-primary uppercase">
-			On this page
+			{t('On this page')}
 		</h4>
 		<ul class="space-y-1">
 			{#each items as item (item.id)}
