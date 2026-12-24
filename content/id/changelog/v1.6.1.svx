@@ -1,0 +1,31 @@
+---
+title: "v1.6.1 - Lament Android v1.0.0 Di-build Ulang & Docs yang Nyaman Dibuka di HP"
+date: "2026-12-16"
+version: "v1.6.1"
+---
+
+# v1.6.1 - Lament Android v1.0.0 Di-build Ulang & Docs yang Nyaman Dibuka di HP
+
+> [!NOTE]
+> **Patch Release**: Build Android pertama tidak bisa me-load daftar lagu pada install baru, jadi lagu tidak bisa diputar. Rilis itu dihapus dan **Lament Android v1.0.0** diterbitkan lagi dari build yang sudah diperbaiki (build 3). Siapa pun yang meng-install APK sebelumnya sebaiknya meng-install yang baru. Situs dokumentasi sekarang juga berjalan baik di HP.
+
+---
+
+## 1. Mobile App (`lament-mobile`) v1.0.0, build 3
+
+Digantikan oleh v1.1.0, lihat [GitHub Releases](https://github.com/lamentfm/lament-mobile/releases).
+
+- **Perbaikan**: daftar lagu sekarang di-load pada install baru dan setiap kali ada lagu baru, jadi lagu bisa diputar lagi.
+- Kegagalan playback sekarang menampilkan pesan berisi alasannya dan tombol *Coba lagi*, bukan gagal diam-diam.
+- Ikon launcher sekarang hanya huruf "L" di latar transparan.
+- Animasi pembuka diputar penuh setiap kali aplikasi dibuka dan berjalan lebih pelan (3,4 detik), jadi tidak lagi hilang mendadak.
+
+Tinggal install di atas build sebelumnya tanpa uninstall, data di HP tetap aman.
+
+---
+
+## 2. Docs (`lament-docs`)
+
+- Halaman dokumentasi dan API tidak lagi bergeser ke samping di HP. Sebelumnya kolom konten mengikuti baris kode terpanjang; sekarang tetap di dalam layar dan blok kode panjang bisa di-scroll di kotaknya sendiri.
+- Menu mobile mencantumkan semua halaman dokumentasi (per bagian) atau semua endpoint API, plus Design dan Changelog, dengan halaman sekarang disorot.
+- Pencarian tersedia di header mobile.
