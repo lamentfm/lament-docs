@@ -1,4 +1,5 @@
-import type { DocPage, DocSection, MDModule, DocFrontmatter } from '$lib/types/docs';
+import type { DocPage, DocSection, MDModule, DocFrontmatter, Lang } from '$lib/types/docs';
+import { toIdPath } from '$lib/i18n';
 
 const SECTION_ORDER: Record<string, number> = {
 	'getting-started': 1,
@@ -63,13 +64,19 @@ function parseFrontmatter(raw: unknown): Partial<DocFrontmatter> {
 	}
 }
 
-let cachedPages: DocPage[] | null = null;
-let cachedSections: DocSection[] | null = null;
+const cachedPages: Partial<Record<Lang, DocPage[]>> = {};
+const cachedSections: Partial<Record<Lang, DocSection[]>> = {};
 
-function parseDocModules(): DocPage[] {
-	if (cachedPages) return cachedPages;
+function parseDocModules(lang: Lang): DocPage[] {
+	const cached = cachedPages[lang];
+	if (cached) return cached;
 
 	const modules = import.meta.glob('/content/docs/**/*.{md,svx}', {
+		eager: true,
+		query: '?raw',
+		import: 'default'
+	}) as Record<string, string>;
+	const translations = import.meta.glob('/content/id/docs/**/*.{md,svx}', {
 		eager: true,
 		query: '?raw',
 		import: 'default'
@@ -86,7 +93,11 @@ function parseDocModules(): DocPage[] {
 
 		const category = parts[0];
 		const slug = relative;
-		const metadata = parseFrontmatter(rawContent);
+		// English sets the structure; a translation only overrides the fields it has.
+		const metadata = {
+			...parseFrontmatter(rawContent),
+			...(lang === 'id' && parseFrontmatter(translations[toIdPath(filepathClean)]))
+		};
 
 		if (metadata.draft) continue;
 
@@ -105,14 +116,15 @@ function parseDocModules(): DocPage[] {
 		});
 	}
 
-	cachedPages = pages;
+	cachedPages[lang] = pages;
 	return pages;
 }
 
-export function getDocSections(): DocSection[] {
-	if (cachedSections) return cachedSections;
+export function getDocSections(lang: Lang = 'en'): DocSection[] {
+	const cached = cachedSections[lang];
+	if (cached) return cached;
 
-	const pages = parseDocModules();
+	const pages = parseDocModules(lang);
 	const sectionMap = new Map<string, DocSection>();
 
 	for (const page of pages) {
@@ -133,21 +145,21 @@ export function getDocSections(): DocSection[] {
 		section.pages.sort((a, b) => a.frontmatter.order - b.frontmatter.order);
 	}
 
-	cachedSections = sections;
+	cachedSections[lang] = sections;
 	return sections;
 }
 
-export function getAllDocPages(): DocPage[] {
-	const sections = getDocSections();
+export function getAllDocPages(lang: Lang = 'en'): DocPage[] {
+	const sections = getDocSections(lang);
 	return sections.flatMap((s) => s.pages);
 }
 
-export function getDocBySlug(slug: string): DocPage | undefined {
-	return getAllDocPages().find((p) => p.slug === slug);
+export function getDocBySlug(slug: string, lang: Lang = 'en'): DocPage | undefined {
+	return getAllDocPages(lang).find((p) => p.slug === slug);
 }
 
-export function getDocNavigation(currentSlug: string) {
-	const allPages = getAllDocPages();
+export function getDocNavigation(currentSlug: string, lang: Lang = 'en') {
+	const allPages = getAllDocPages(lang);
 	const idx = allPages.findIndex((p) => p.slug === currentSlug);
 
 	return {
@@ -161,12 +173,14 @@ export function getFirstDocSlug(): string {
 	return pages.length > 0 ? pages[0].slug : 'getting-started/installation';
 }
 
-const docComponentModules = import.meta.glob('/content/docs/**/*.{md,svx}', { eager: true }) as Record<string, MDModule>;
+const componentModules = import.meta.glob<MDModule>([
+	'/content/docs/**/*.{md,svx}',
+	'/content/id/docs/**/*.{md,svx}'
+]);
 
-export function getDocComponent(slug: string) {
+export async function getDocComponent(slug: string, lang: Lang = 'en') {
 	const page = getDocBySlug(slug);
 	if (!page) return null;
-	const loaderKey = Object.keys(docComponentModules).find((k) => k.includes(page.slug));
-	const mod = loaderKey ? docComponentModules[loaderKey] : null;
-	return mod ? mod.default : null;
+	const translated = lang === 'id' && componentModules[toIdPath(page.path)];
+	return (await (translated || componentModules[page.path])()).default;
 }
