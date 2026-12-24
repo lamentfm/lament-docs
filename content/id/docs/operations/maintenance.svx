@@ -1,0 +1,61 @@
+---
+title: Maintenance Mode
+description: Cara kerja maintenance mode, cara menyalakannya, dan cara bypass saat development.
+section: Operations
+---
+
+## Dynamic Maintenance Architecture
+
+Maintenance mode dinyalakan lewat database. Kalau aktif untuk `lament_api`, semua request selain admin langsung dibalas HTTP 503 Service Unavailable oleh middleware.
+
+- Yang tetap bisa diakses: `/`, `/health`, `/ping`, `/sync/version`, dan `/maintenance`.
+- Request dengan master key (admin, scraper, web server) tetap lolos, jadi admin bisa mematikan maintenance lagi.
+- Statusnya di-cache 30 detik, jadi perubahan butuh waktu selama itu sampai berlaku di semua request.
+
+| Flag | Efek |
+| --- | --- |
+| `lament` | Semua halaman web dialihkan ke `/maintenance`. |
+| `lament_api` | API membalas 503. Lament Android menampilkan pesan maintenance full screen saat dibuka dan saat menekan "Coba lagi". |
+
+---
+
+## Toggling Maintenance Mode
+
+### Check Status (`GET /maintenance`)
+
+```http
+GET /maintenance
+```
+
+```json
+{
+  "lament": false,
+  "lament_api": true,
+  "description": "Upgrading database schema for new lyric features",
+  "updated_at": "2026-08-30T08:00:00Z"
+}
+```
+
+### Enable / Disable Maintenance (`PUT /maintenance`)
+
+Butuh `X-Master-Key`:
+
+```bash
+curl -X PUT https://api.lament.rynds.my.id/maintenance \
+  -H "X-Master-Key: <your_master_secret>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "lament_api": true,
+    "description": "Scheduled maintenance for database migration"
+  }'
+```
+
+---
+
+## Bypassing Maintenance Mode
+
+Developer bisa bypass maintenance mode, di lokal maupun production, pakai environment variable ini:
+
+```env
+BYPASS_MAINTENANCE=true
+```
