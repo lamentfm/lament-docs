@@ -1,0 +1,177 @@
+---
+title: Artists
+description: Daftar artis, data halaman artis, pilihan acak, jumlah artis, dan management artis.
+section: Artists
+---
+
+## Artist Object
+
+```json
+{
+  "id": "a3d8e1f0-2b4c-4d6e-8f0a-1b2c3d4e5f60",
+  "name": "Tulus",
+  "slug": "tulus",
+  "image_source": "deezer",
+  "images": [
+    { "url": "https://cdn.lament.rynds.my.id/images/artist/a3d8e1f0_large.webp?v=1766123456000", "width": 640, "height": 640 },
+    { "url": "https://cdn.lament.rynds.my.id/images/artist/a3d8e1f0_medium.webp?v=1766123456000", "width": 300, "height": 300 },
+    { "url": "https://cdn.lament.rynds.my.id/images/artist/a3d8e1f0_small.webp?v=1766123456000", "width": 64, "height": 64 },
+    { "url": "https://cdn.lament.rynds.my.id/images/artist/a3d8e1f0.jpg?v=1766123456000" }
+  ],
+  "updated_at": "2026-12-19 07:30:56",
+  "created_at": "2024-01-15 08:00:00"
+}
+```
+
+Lihat [Images](/id/api/overview#images) untuk array `images`.
+
+---
+
+## List Artists
+
+```http
+GET /artists?limit=20&offset=0
+```
+
+### Headers
+
+- `x-api-key`: `<your_client_key>` (atau `Authorization: Bearer <key>`)
+
+### Query Parameters
+
+| Parameter | Tipe | Default | Deskripsi |
+| --- | --- | --- | --- |
+| `limit` | integer | tidak ada | `1` sampai `100`. Dengan `limit`, artis diurutkan berdasarkan nama A sampai Z. |
+| `offset` | integer | `0` | Jumlah item yang dilewati, dipakai bersama `limit` |
+| `q` | string | tidak ada | Nama mengandung teks ini. Mengembalikan semua yang cocok, tanpa pagination. |
+
+Tanpa `limit`, endpoint ini mengembalikan **semua** artis dalam satu array (di-cache selama 1 jam).
+
+---
+
+## Get Artist
+
+```http
+GET /artists/:id
+```
+
+Object artis beserta semua yang dibutuhkan halaman artis.
+
+### Response (`200 OK`)
+
+```json
+{
+  "id": "a3d8e1f0-2b4c-4d6e-8f0a-1b2c3d4e5f60",
+  "name": "Tulus",
+  "slug": "tulus",
+  "images": [ ... ],
+  "tracks": [
+    {
+      "id": "3f1c2a9e-7b4d-4c1e-9a2f-5d8e6b7c1a20",
+      "title": "Jatuh Suka",
+      "duration": 224,
+      "artists": [ { "id": "a3d8e1f0-...", "name": "Tulus" } ],
+      "audio_url": "https://cdn.lament.rynds.my.id/hls/3f1c2a9e-7b4d-4c1e-9a2f-5d8e6b7c1a20/playlist.m3u8",
+      "images": [ ... ]
+    }
+  ],
+  "albums": [
+    {
+      "id": "9c4b2a10-1e2f-4a3b-8c5d-6e7f8a9b0c1d",
+      "title": "Manusia",
+      "slug": "manusia",
+      "year": 2022,
+      "type": "album",
+      "artist": "Tulus",
+      "images": [ ... ]
+    }
+  ],
+  "genres": ["Pop", "Indie"],
+  "updated_at": "2026-12-19 07:30:56",
+  "created_at": "2024-01-15 08:00:00"
+}
+```
+
+- `tracks`: semua lagu yang dinyanyikan artis itu, rilis terbaru dulu.
+- `albums`: album artis itu, tahun terbaru dulu.
+- `genres`: sampai 5 nama kategori yang diambil dari lagu-lagu artis itu.
+- Id yang tidak dikenal mengembalikan `200` dengan `null`.
+
+---
+
+## Random Artists
+
+```http
+GET /artists/random?limit=10
+```
+
+Pilihan yang tetap sama sepanjang hari dan berganti keesokan harinya. `limit`: default `10`, `1` sampai `100`.
+
+---
+
+## Count Artists
+
+```http
+GET /artists/count
+```
+
+```json
+{ "total": 120 }
+```
+
+---
+
+## Create, Update, Delete (Master Only)
+
+```http
+POST   /artists
+PUT    /artists/:id
+DELETE /artists/:id
+```
+
+Body untuk `POST` dan `PUT`:
+
+| Field | Wajib | Deskripsi |
+| --- | --- | --- |
+| `name` | ya | Nama artis |
+| `slug` | tidak | Dibuat dari `name` kalau tidak diisi |
+| `image_url` | tidak | URL foto. Pada `PUT`, foto dikosongkan kalau tidak diisi. |
+
+`POST` mengembalikan `201` dengan `{ "id": "..." }`. `PUT` dan `DELETE` mengembalikan `{ "s": 1 }`. `DELETE` juga menghapus file foto. Ketiganya menaikkan versi katalog.
+
+---
+
+## Refresh Artist Photo (Master Only)
+
+```http
+POST /refresh-image/artists/:id
+```
+
+Mencari artis dengan nama yang persis sama, upload foto baru, dan menghapus yang lama.
+
+### Headers
+
+- `X-Master-Key`: `<your_master_key>`
+- `Content-Type`: `application/json`
+
+### Request Body
+
+```json
+{ "provider": "deezer" }
+```
+
+`provider`: `deezer` (default) atau `audiodb`. Body wajib ada, meskipun isinya `{}`.
+
+### Response (`200 OK`)
+
+```json
+{
+  "success": true,
+  "id": "a3d8e1f0-2b4c-4d6e-8f0a-1b2c3d4e5f60",
+  "old_url": "https://cdn.lament.rynds.my.id/images/artist/old.jpg",
+  "new_url": "https://cdn.lament.rynds.my.id/images/artist/new.jpg",
+  "source": "deezer"
+}
+```
+
+Kalau tidak ada yang cocok, dikembalikan `404` dengan `{ "error": "E_NO_IMAGE", "message": "..." }`.
