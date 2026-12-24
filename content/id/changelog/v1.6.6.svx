@@ -1,0 +1,26 @@
+---
+title: "v1.6.6 - Playback Pulih Setelah Koneksi Putus & Lament Android v1.1.4"
+date: "2026-12-20"
+version: "v1.6.6"
+---
+
+# v1.6.6 - Playback Pulih Setelah Koneksi Putus & Lament Android v1.1.4
+
+> [!NOTE]
+> **Patch Release**: lagu yang berhenti karena koneksi putus sekarang lanjut sendiri dari titik berhentinya, di web dan di Android. Lament Android v1.1.4 tinggal di-install di atas v1.1.3 tanpa uninstall, data di HP tetap aman.
+
+---
+
+## 1. Web (`lament`)
+
+- **Lanjut setelah koneksi putus**: saat player menyerah setelah putus lama, lagu di-load ulang di posisi terakhir, otomatis selama sekitar 2,5 menit, langsung saat browser kembali online, atau saat Play ditekan.
+- **Tidak ada lagi spinner tanpa akhir**: lagu yang daftar segment-nya gagal di-load akan di-load ulang, bukan menunggu selamanya.
+
+---
+
+## 2. Mobile App (`lament-mobile`) v1.1.4
+
+Download: [github.com/lamentfm/lament-mobile/releases/tag/v1.1.4](https://github.com/lamentfm/lament-mobile/releases/tag/v1.1.4)
+
+- **Lanjut setelah koneksi putus**: lagu lanjut sendiri begitu koneksi kembali, selama sekitar 2,5 menit. Setelah itu, Play me-load-nya ulang dari posisi terakhir. Sebelumnya, hanya Previous atau Next yang bisa memulainya lagi.
+- **Lebih jarang tersendat di sinyal lemah**: setelah macet, aplikasi menunggu beberapa detik audio sebelum memutar lagi, jadi tidak lagi berhenti dan mulai tiap detik. Waktu memulai lagu kurang lebih sama seperti sebelumnya.
