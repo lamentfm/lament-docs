@@ -1,0 +1,73 @@
+---
+title: API Development
+description: Cara menambah controller, route, dan middleware di backend Hono.
+section: Development
+---
+
+## Hono Framework Architecture
+
+Backend (`lament-api`) dibuat dengan **Hono**, framework ringan yang bisa jalan di Cloudflare Workers maupun Bun.
+
+---
+
+## Route Registration Pattern
+
+Semua route dikumpulkan di `src/routes/edge-routes.ts`. Logic-nya ada di controller:
+
+```typescript
+import { Hono } from 'hono';
+import * as trackController from '../controllers/track.controller';
+import { MasterOnly } from '../middlewares/auth.middleware';
+
+const app = new Hono();
+
+// Public / Client Endpoints (Protected by authMiddleware)
+app.get('/tracks', trackController.listTracks);
+app.get('/tracks/count', trackController.countTracks);
+app.get('/tracks/random', trackController.getRandomTracks);
+app.get('/tracks/:id', trackController.getTrack);
+
+// Master Administrative Endpoints (Protected by MasterOnly)
+app.post('/tracks', MasterOnly, trackController.createTrack);
+app.put('/tracks/:id', MasterOnly, trackController.updateTrack);
+app.delete('/tracks/:id', MasterOnly, trackController.deleteTrack);
+```
+
+---
+
+## Controller Pattern
+
+Controller membaca parameter request, menjalankan query ke LibSQL, mengurus cache, lalu mengembalikan JSON:
+
+```typescript
+import { Context } from 'hono';
+import getDb from '../config/db';
+
+export const getTrack = async (c: Context) => {
+  try {
+    const id = c.req.param('id');
+    const rs = await getDb(c).execute({
+      sql: 'SELECT * FROM tracks WHERE id = ?',
+      args: [id]
+    });
+
+    if (rs.rows.length === 0) {
+      return c.json({ error: 'E_NOT_FOUND', message: 'Track not found' }, 404);
+    }
+
+    const track = rs.rows[0];
+    return c.json(track);
+  } catch (err: any) {
+    return c.json({ error: 'E_DB', message: err.message }, 500);
+  }
+};
+```
+
+---
+
+## Adding a New Endpoint
+
+1. **Define Handler**: Buat async function baru dan export dari `src/controllers/<name>.controller.ts`.
+2. **Mount Route**: Daftarkan HTTP method dan path-nya di `src/routes/edge-routes.ts`.
+3. **Apply Auth Guard**: Pakai middleware `MasterOnly` kalau route-nya mengubah katalog atau membuka setting sistem.
+4. **Test Locally**: Jalankan `bun run dev` di `lament-api`, lalu coba pakai `curl`.
