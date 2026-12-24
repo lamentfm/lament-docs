@@ -1,0 +1,38 @@
+---
+title: Monitoring & Health Checks
+description: Endpoint health check, ping, dan cara lihat log production.
+section: Operations
+---
+
+## Monitoring Endpoints
+
+`lament-api` punya endpoint health check untuk uptime monitoring (misalnya UptimeRobot atau Better Stack):
+
+### 1. Health Status (`GET /health`)
+
+```json
+{
+  "s": 1,
+  "runtime": "edge"
+}
+```
+
+### 2. Ping (`GET /ping`)
+
+```json
+{
+  "pong": true,
+  "ts": 1724985600000
+}
+```
+
+---
+
+## Log Tailing
+
+Lihat log production langsung dari Cloudflare Workers:
+
+```bash
+cd lament-api
+bunx wrangler tail
+```
