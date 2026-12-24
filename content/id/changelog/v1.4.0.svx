@@ -1,0 +1,79 @@
+---
+title: "v1.4.0 - Instant FTS5 Search, Balanced Track Recommendation Engine & Zero-Delay Auto-Sync Cache Busting"
+date: "2026-09-05"
+version: "v1.4.0"
+---
+
+# v1.4.0 - Instant FTS5 Search, Balanced Track Recommendation Engine & Zero-Delay Auto-Sync Cache Busting
+
+> [!IMPORTANT]
+> **Major Release**: search lirik jauh lebih cepat pakai SQLite FTS5, database sync sendiri lewat trigger, rekomendasi lagu lebih seimbang, dan audio atau cover baru langsung terpakai tanpa purge manual di Cloudflare R2.
+
+---
+
+## 1. Instant FTS5 Lyrics Search & Single-Shot Query Engine (`lament-api`)
+
+Search dibuat ulang supaya bisa mencari di judul, artis, dan lirik sekaligus:
+
+- **SQLite FTS5 Virtual Table (`lyrics_fts`)**:
+  - Tabel virtual khusus: `CREATE VIRTUAL TABLE lyrics_fts USING fts5(track_id UNINDEXED, content)`.
+  - Inverted index untuk 463 lirik lagu di database Turso.
+  - Dulu seluruh tabel dibaca satu per satu, $O(N)$ (`LIKE %query%`, butuh 1,5-2,3 detik). Sekarang cukup lihat index, $O(\log K)$, lewat `lyrics_fts MATCH ?`.
+  - Latency search di database turun dari **>2000ms jadi ~15ms - 100ms**.
+- **Automated Database Triggers**:
+  - Trigger `lyrics_ai` (AFTER INSERT), `lyrics_au` (AFTER UPDATE), dan `lyrics_ad` (AFTER DELETE) jalan langsung di Turso. Lirik baru atau yang diubah otomatis masuk ke `lyrics_fts` tanpa script manual.
+- **Single-Shot Batch Roundtrip (`db.batch([...], 'read')`)**:
+  - Track, album, dan artis diambil dalam 1 request ke Turso (Tokyo), jadi hemat 4 kali bolak-balik.
+  - `json_group_array` dipakai untuk mengambil semua artis dalam satu query tanpa data dobel.
+- **In-Memory Fuzzy Artist Cache (sub-1ms)**:
+  - Semua artis disimpan di memory server dengan TTL 5 menit, jadi typo di nama artis bisa dicocokkan langsung di RAM.
+- **Frontend Optimization (`SearchModal.svelte`)**:
+  - `AbortController` membatalkan request lama kalau user masih mengetik.
+  - Hasil search disimpan di memory (`Map<string, SearchResult>`), jadi search yang sama langsung muncul.
+  - Debounce diatur ke 200ms.
+
+---
+
+## 2. Rebalanced Catalog Discovery & Recommendation Algorithm (`lament-api`)
+
+Dulu lagu Indonesia terlalu sering muncul, padahal 77% isi database lagu Barat:
+
+- **Indonesian Classifier Refinement (`isIndonesianTrack`)**:
+  - Potongan kata pendek tidak lagi salah baca (misalnya "ran" di dalam "Ariana Grande").
+  - Nama dengan beberapa kata harus cocok utuh, dan nama satu kata harus cocok per kata.
+  - Hasilnya: 127 lagu Indonesia (23%) dan 421 lagu Barat/internasional (77%).
+- **Balanced Catalog Discovery (`listTracks`)**:
+  - Lagu ditampilkan selang-seling dengan rasio **3 Barat : 2 Indonesia**, jadi lagu Barat tidak lagi tenggelam.
+- **Context-Aware Recommendations (`getRecommendations`)**:
+  - Saat memutar lagu Barat: rekomendasinya 75% Barat + 25% Indonesia.
+  - Saat memutar lagu Indonesia: rekomendasinya 75% Indonesia + 25% Barat.
+- **Trending & Most Played Endpoints**:
+  - Ada `/tracks/trending` (gabungan jumlah play dan lagu terbaru) dan `/tracks/most-played`.
+
+---
+
+## 3. Real-Time Auto-Sync & Cache Busting (`lament-api` & `lament`)
+
+Tidak perlu lagi purge cache Cloudflare R2 manual atau menunggu cache audio di browser expired:
+
+- **Audio & Image Variant Cache Busting (`processor.ts`)**:
+  - `transformAudioUrl` dan `formatImageVariants` menambahkan `?v=${updated_at}` ke URL.
+  - Tiap audio atau cover diganti, Cloudflare Edge dan browser langsung menganggapnya file baru.
+- **Database Catalog Versioning (`system_meta`)**:
+  - Tabel `system_meta` menyimpan `catalog_version`.
+  - Trigger `tracks_catalog_ai`, `tracks_catalog_au`, dan `tracks_catalog_ad` menaikkan `catalog_version` tiap ada track yang ditambah, diubah, atau dihapus.
+  - Ada endpoint `GET /sync/version` di `lament-api`.
+- **Frontend Auto-Sync Store (`sync.svelte.ts`)**:
+  - `/api/sync/version` dicek tiap 30 detik dan saat tab dibuka lagi (`visibilitychange`).
+  - Kalau ada versi baru, cache di memory dan `persistentCache` dikosongkan, `invalidateAll()` dipanggil, lalu muncul toast *"Katalog musik diperbarui"*.
+
+---
+
+## 4. Architecture Cleanup & De-Hardcoding
+
+- **Dynamic CDN & Base URL Resolvers**:
+  - Domain yang ditulis langsung di kode (`cdn.lament.rynds.my.id`, `https://api.rynds.my.id`) dihapus.
+  - Sekarang diambil dari `process.env.R2_PUBLIC_URL`, `process.env.STORAGE_BASE_URL`, dan origin request.
+- **Repository Hygiene**:
+  - Script sementara untuk benchmark dan migrasi dihapus.
+  - Semua tool scraper dan ingestion di `lament-scrapper` tetap ada.
