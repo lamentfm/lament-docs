@@ -1,13 +1,19 @@
 <script lang="ts">
+	import type { Component } from 'svelte';
 	import type { MDModule, ChangeLogItem } from '$lib/types/docs';
 	import { ChevronDown, Check } from 'lucide-svelte';
+	import { page } from '$app/state';
+	import { langOf, t, toIdPath } from '$lib/i18n';
 
 	const files = import.meta.glob('/content/changelog/*.{md,svx}', { eager: true }) as Record<
 		string,
 		MDModule
 	>;
+	const translations = import.meta.glob('/content/id/changelog/*.{md,svx}', {
+		eager: true
+	}) as Record<string, MDModule>;
 
-	const changelogs: ChangeLogItem[] = Object.entries(files)
+	const changelogs: (ChangeLogItem & { translated?: Component })[] = Object.entries(files)
 		.map(([filepath, mod]) => ({
 			version:
 				filepath
@@ -15,6 +21,7 @@
 					.pop()
 					?.replace(/\.(md|svx)$/, '') ?? '',
 			component: mod.default,
+			translated: translations[toIdPath(filepath)]?.default,
 			metadata: mod.metadata ?? {}
 		}))
 		.sort((a, b) => b.version.localeCompare(a.version, undefined, { numeric: true, sensitivity: 'base' }));
@@ -39,15 +46,21 @@
 </script>
 
 <svelte:head>
-	<title>Changelog - Lament</title>
+	<title>{t('Changelog')} - Lament</title>
+	<meta
+		name="description"
+		content={t(
+			'What changed in each Lament release, across the web, the API, the scraper and the Android app.'
+		)}
+	/>
 </svelte:head>
 
 <div class="mx-auto max-w-4xl px-4 py-8">
 	<div class="mb-8 flex items-center justify-between border-b border-surface-2 pb-6">
-		<h1 class="text-3xl font-bold tracking-tight text-text-primary">Changelog</h1>
+		<h1 class="text-3xl font-bold tracking-tight text-text-primary">{t('Changelog')}</h1>
 
 		<div class="flex items-center gap-3">
-			<span class="text-sm font-medium text-text-secondary">Version:</span>
+			<span class="text-sm font-medium text-text-secondary">{t('Version')}:</span>
 
 			<div class="relative" use:clickOutside>
 				<!-- Dropdown trigger -->
@@ -93,13 +106,17 @@
 	</div>
 
 	{#if current}
-		{@const ActiveContent = current.component}
-		<article
-			class="prose prose-sm max-w-none md:prose-base dark:prose-invert prose-headings:text-text-primary prose-p:text-text-secondary prose-a:text-accent hover:prose-a:text-accent-hover prose-blockquote:border-surface-3 prose-blockquote:text-text-muted prose-strong:text-text-primary prose-code:text-accent prose-pre:border-surface-2 prose-pre:bg-surface-1 prose-pre:text-[15px] prose-pre:leading-relaxed prose-li:text-text-secondary prose-th:text-text-primary prose-td:text-text-secondary"
-		>
-			<ActiveContent />
-		</article>
+		{@const ActiveContent =
+			(langOf(page.url.pathname) === 'id' && current.translated) || current.component}
+		<!-- Callouts and diagrams are rewritten in place, so replace the whole article. -->
+		{#key ActiveContent}
+			<article
+				class="prose prose-sm max-w-none md:prose-base dark:prose-invert prose-headings:text-text-primary prose-p:text-text-secondary prose-a:text-accent hover:prose-a:text-accent-hover prose-blockquote:border-surface-3 prose-blockquote:text-text-muted prose-strong:text-text-primary prose-code:text-accent prose-pre:border-surface-2 prose-pre:bg-surface-1 prose-pre:text-[15px] prose-pre:leading-relaxed prose-li:text-text-secondary prose-th:text-text-primary prose-td:text-text-secondary"
+			>
+				<ActiveContent />
+			</article>
+		{/key}
 	{:else}
-		<p class="text-text-muted">Tidak ada log untuk versi ini.</p>
+		<p class="text-text-muted">{t('No log for this version.')}</p>
 	{/if}
 </div>
