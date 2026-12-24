@@ -1,0 +1,68 @@
+---
+title: Audio Processing & Playback
+description: Format audio yang dipakai, cara menjaga kualitasnya, playback HLS, dan cara lagu acak dipilih.
+section: Media
+---
+
+## Audio Stream Formats
+
+YouTube dan YouTube Music menyediakan audio lossy dalam beberapa format:
+
+- **Opus (`itag 251`)**: Container WebM, bitrate ~160 kbps. Codec-nya efisien, kualitasnya setara AAC 256 kbps.
+- **AAC (`itag 140`)**: Container M4A, bitrate ~128 kbps. Bisa diputar di hampir semua device.
+
+---
+
+## Anti-Transcoding Pipeline Rules
+
+Supaya kualitasnya tidak turun karena di-encode dua kali (misalnya AAC ke MP3), `lament-scrapper` punya aturan:
+
+1. **Direct Stream Extraction**: Audio disimpan langsung di container aslinya (`.m4a` atau `.webm`), tanpa flag re-encode.
+2. **No Forced MP3 Conversion**: Jangan pernah pakai `--extract-audio --audio-format mp3` di `yt-dlp`. Re-encode audio lossy memotong frekuensi dan menimbulkan artefak yang terdengar.
+3. **HLS Packaging**: FFmpeg melakukan stream copy AAC native (`-c:a copy`) ke segment MPEG-2 Transport Stream (`.ts`) tanpa re-encode. Yang di-encode (AAC 160k) hanya sumber yang bukan AAC.
+4. **Studio Version Only (v1.5.0)**: Audio diambil dari tab *Songs* YouTube Music dan hanya diterima kalau durasinya beda maksimal ±3 detik dari metadata, lalu dicek lagi pakai `ffprobe` setelah di-download.
+
+---
+
+## Volume Leveling
+
+Tiap lagu di-master dengan level yang beda jauh, di katalog kita dari sekitar -14 sampai -5 LUFS. Tanpa leveling, lagu pelan setelah lagu keras terdengar seperti rusak.
+
+1. **Measure**: tiap lagu ditambah, di-re-scrape, atau di-repair, scraper mengukur integrated loudness-nya pakai filter `ebur128` FFmpeg dan menyimpannya di `tracks.loudness`.
+2. **Level**: player web dan Android menurunkan lagu yang lebih keras dari -12 LUFS ke -12 LUFS, di luar setting volume user. Lagu yang lebih pelan tidak pernah dinaikkan, jadi tidak ada clipping.
+3. **Lagu yang belum diukur** dianggap -8.5 LUFS, level rata-rata lagu pada umumnya.
+
+> [!NOTE]
+> iOS Safari mengabaikan volume yang diatur halaman web, jadi leveling tidak jalan di sana.
+
+---
+
+## Track Playback & Recommendation Engine
+
+```mermaid
+flowchart TD
+    Client["Client Player (HLS.js)"] -->|1. Request Manifest /api/stream/:id/playlist.m3u8| Proxy["SvelteKit Server Proxy"]
+    Proxy -->|2. Internal Forwarding| API["Hono Edge API"]
+    API -->|3. Fetch R2 Manifest| R2["Cloudflare R2 Bucket"]
+    R2 -->|4. Return Manifest| Client
+    Client -->|5. Direct Segmentt GET| CDN["Cloudflare R2 CDN (cdn.lament.rynds.my.id)"]
+    Client -->|6. Send Playback Complete Event| Webhook["POST /now-playing"]
+    Webhook --> DB["Increment t.play_count in Database"]
+```
+
+### Random Track Selection Algorithm (`getRandomTracks`)
+
+Untuk playlist dan radio, `lament-api` mengambil lagu acak yang siap diputar:
+
+```sql
+SELECT t.id, t.title, t.audio_url, t.cover_url, t.duration, t.play_count 
+FROM tracks t 
+WHERE t.status = 'ready' 
+ORDER BY RANDOM() 
+LIMIT ?
+```
+
+1. Ambil track dengan `status = 'ready'`.
+2. Acak urutannya pakai `RANDOM()` dari LibSQL.
+3. Ambil artis tiap track lewat tabel `track_artists`.
+4. Naikkan popularitas track (`play_count`) tiap webhook `/now-playing` dipanggil.
