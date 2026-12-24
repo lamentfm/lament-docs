@@ -1,0 +1,41 @@
+---
+title: "v1.6.5 - Maintenance Mode, Pencarian Lebih Baik & Lament Android v1.1.3"
+date: "2026-12-19"
+version: "v1.6.5"
+---
+
+# v1.6.5 - Maintenance Mode, Pencarian Lebih Baik & Lament Android v1.1.3
+
+> [!NOTE]
+> **Patch Release**: maintenance mode berfungsi lagi, pencarian memahami judul dan artis sekaligus, dan web menampilkan cover kecil yang lebih tajam. Lament Android v1.1.3 tinggal di-install di atas v1.1.2 tanpa uninstall, data di HP tetap aman.
+
+---
+
+## 1. API (`lament-api`)
+
+- **Maintenance mode aktif lagi**: `/maintenance` disajikan lagi. Selama `lament_api` menyala, request publik mendapat 503. Lihat [Maintenance Mode](/id/docs/operations/maintenance).
+- **Cari dengan judul dan artis**: pencarian beberapa kata cocok kalau setiap kata ada di judul, nama artis, atau judul album, jadi `saturn sza` menemukan Saturn dari SZA.
+
+---
+
+## 2. Web (`lament`)
+
+- **Cover kecil lebih tajam**: daftar lagu, player, queue, dan cover now playing me-load gambar lebih besar di layar high-DPI dan tetap memakai yang kecil di layar biasa.
+- **Halaman maintenance berfungsi**: menyalakan flag `lament` di admin sekarang mengarahkan pengunjung ke halaman maintenance.
+
+---
+
+## 3. Mobile App (`lament-mobile`) v1.1.3
+
+Download: [github.com/lamentfm/lament-mobile/releases/tag/v1.1.3](https://github.com/lamentfm/lament-mobile/releases/tag/v1.1.3)
+
+- **Layar maintenance**: tampil saat aplikasi dibuka selama API sedang maintenance, dengan pesan dari admin dan tombol "Coba lagi".
+- **Cari dengan judul dan artis**: `saturn sza` sekarang juga menemukan lagunya di HP.
+- **Search bar**: sedikit lebih kecil daripada di v1.1.2.
+- **Tarik untuk refresh yang baru di Home**: spiral berputar menggantikan loading spinner standar.
+
+---
+
+## 4. Docs
+
+- Halaman Search, Maintenance Mode, dan Applications di-update.
