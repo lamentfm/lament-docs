@@ -1,0 +1,63 @@
+---
+title: Storage Infrastructure
+description: Susunan audio dan gambar di Cloudflare R2, plus ukuran gambar yang dibuat scraper.
+section: Infrastructure
+---
+
+## Cloudflare R2
+
+Semua media ada di **Cloudflare R2**: audio HLS, cover lagu, cover album, dan foto artis. Database hanya menyimpan URL-nya.
+
+---
+
+## Key Layout
+
+```
+hls/
+└── <track_id>/
+    ├── playlist.m3u8                 # Playlist HLS, di-upload paling akhir
+    ├── seg_<version>_000.ts          # Segment AAC 10 detik
+    ├── seg_<version>_001.ts
+    └── ...
+images/
+├── tracks/   tracks_<id8>.jpg + _large.webp, _medium.webp, _small.webp
+├── albums/   albums_<id8>.jpg + 3 ukuran WebP yang sama
+└── artist/   artist_<id8>.jpg + 3 ukuran WebP yang sama
+```
+
+- `<version>` ganti tiap kali audio track diganti, jadi nama segment lama dan baru tidak pernah bentrok. Segment lama baru dihapus setelah yang baru selesai di-upload.
+- `<id8>` adalah id acak pendek. File lama dari repair script namanya seperti `album_<id>` atau `artist_<id>`, di folder yang sama.
+- Format file asli tidak diubah: `.jpg`, atau `.png` kalau sumbernya PNG.
+
+---
+
+## Image Sizes
+
+Tiap upload gambar menghasilkan **4 file**: file asli plus 3 versi WebP yang dibuat pakai `sharp`.
+
+| File | Lebar | Kualitas WebP | Dipakai untuk |
+| --- | --- | --- | --- |
+| asli `.jpg` / `.png` | sesuai download | tidak ada | File sumber, disimpan apa adanya |
+| `_large.webp` | 640 px | 90 | Player, header album dan artis, kartu besar |
+| `_medium.webp` | 300 px | 70 | Grid dan kartu sedang |
+| `_small.webp` | 64 px | 50 | List lagu, mini player, hasil search |
+
+Cover dan foto bentuknya kotak, jadi tinggi dan lebarnya sama.
+
+Hasil cek di CDN production (Desember 2026): cover album dan foto artis ukurannya 640 sampai 1000 px. File lama yang asalnya dari Spotify memakai gambar 640 / 300 / 64 bawaan Spotify.
+
+### Cara client menemukannya
+
+API tidak pernah list file di storage. URL yang tersimpan dibuang ekstensinya, ditambah `_large.webp`, `_medium.webp`, dan `_small.webp`, lalu keempatnya dikirim di `images` (dari yang terbesar, file asli paling akhir). Lihat [API Overview](/id/api/overview).
+
+---
+
+## Caching
+
+| File | `Cache-Control` |
+| --- | --- |
+| Segment HLS | `public, max-age=31536000, immutable` |
+| `playlist.m3u8` | `max-age=14400, must-revalidate` |
+| Gambar | `max-age=14400` |
+
+Tiap URL dari API punya `?v=<perubahan terakhir baris itu>`. Nilainya hanya berubah kalau track, album, atau artisnya berubah, jadi aplikasi mobile bisa menyimpan cover selama setahun dan baru mengambil lagi kalau `?v=`-nya beda.
