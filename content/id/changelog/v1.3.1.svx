@@ -1,0 +1,62 @@
+---
+title: "v1.3.1 - Hierarchical Scoring Recommendation Engine & Spotify Binary Metadata Purity"
+date: "2026-08-30"
+version: "v1.3.1"
+---
+
+# v1.3.1 - Hierarchical Scoring Recommendation Engine & Spotify Binary Metadata Purity
+
+> [!IMPORTANT]
+> **Patch Release**: rekomendasi autoplay dirombak dan bug lagu yang berulang diperbaiki. Semua foto artis dan cover album dicek ulang satu per satu, dan bagian yang kosong tidak lagi tampil di UI.
+
+---
+
+## 1. Multi-Attribute Scoring Recommendation Engine (`lament-api`)
+
+Filter `JOIN track_categories` yang kaku diganti dengan sistem skor yang dihitung di tiap request:
+
+- **Mathematical Score Formula**: `score = (same_categories * 3.0) + (same_artist * 2.0) + (same_album * 2.0) + (MIN(play_count, 100) * 0.05)`
+- **Category Graceful Fallback**: Track tanpa kategori tidak lagi dibuang. Track itu tetap bisa muncul dari kesamaan artis atau album, atau dipilih acak.
+- **Session Queue Exclusion (`exclude`)**: Lewat `?exclude=` (ID dipisah koma), track yang sudah diputar atau ada di queue tidak disarankan lagi.
+- **Dynamic Tie-Breaker**: Urutannya pakai `ORDER BY score DESC, RANDOM()`, jadi autoplay tidak berputar-putar di lagu yang sama.
+
+---
+
+## 2. Player Store Auto-Play & API Fixes (`lament`)
+
+- **Auto-Play Radio Pipeline (`player.svelte.ts`)**: `loadMoreTracks()` sekarang minta rekomendasi berdasarkan `currentTrack` sambil mengirim ID yang ada di queue lewat `exclude`.
+- **Random Route Fix (`api/tracks/+server.ts`)**: `random=true` sebelumnya malah mengembalikan track trending. Sekarang sudah benar-benar acak.
+- **Proxy Endpoint (`api/tracks/[id]/recommendations`)**: Route baru di frontend yang meneruskan request rekomendasi ke API.
+
+---
+
+## 3. 100% Spotify Binary Image Buffer Audit (`lament-scrapper`)
+
+Semua gambar di database dicek dengan men-download file-nya dari Cloudflare R2 CDN, lalu dibandingkan byte per byte dengan gambar resmi dari Spotify API:
+
+- **Artist Profile Photography**: 213 artis dicek, 205 sudah benar. 5 foto yang tidak cocok diperbaiki (termasuk Bleachers dan Grey): foto lama dan 3 varian WebP-nya dihapus dari R2, lalu diganti foto resmi dari Spotify.
+- **Album Cover Artwork**: 250 album dicek, 247 sudah benar. 3 cover yang tidak cocok diperbaiki (*Cinta Luar Biasa*, *Hold On*, *When the Sun Goes Down*), dan artis utama album *Romeo* dikoreksi.
+- **Storage Hygiene Guarantee**: Tiap gambar diganti, keempat file lamanya (`.jpg`, `_large.webp`, `_medium.webp`, `_small.webp`) ikut dihapus dari Cloudflare R2 supaya storage tidak menumpuk.
+
+---
+
+## 4. UI Empty-State Guards (`lament`)
+
+- **Empty Albums Guard**: Bagian Albums disembunyikan kalau artisnya tidak punya album, pakai `{#if albums && albums.length > 0}` di `artist/[id]/+page.svelte` dan `+page.svelte`.
+
+---
+
+## 5. API Rate Limiting & k6 Load Testing (`lament-api`)
+
+- **In-Memory IP Rate Limiter (`ratelimit.middleware.ts`)**: Rate limiter berbasis LRUCache yang membatasi tiap IP di 60 request per menit (rata-rata 1 RPS), supaya kuota Worker tidak habis dan aman dari HTTP flood.
+- **Obscured Security Headers**: Header `X-RateLimit-*` dan angka batasnya dihapus dari response, supaya penyerang tidak bisa menebak limitnya.
+- **k6 Load Testing Suite (`tests/load/k6-loadtest.js`)**: Load test ringan dengan k6 (10 VU), tinggal jalankan `npm run test:load`.
+
+---
+
+## 6. Anti-Scraping Guards & Scroll UX Optimization (`lament`)
+
+- **Anti-Scraping Direct Access Guard (`hooks.server.ts`)**: Header `Sec-Fetch-Dest` dan `Sec-Fetch-Mode` dicek di semua endpoint `/api/`. Kalau dibuka langsung dari address bar (`sec-fetch-dest: document` atau `sec-fetch-mode: navigate`), dibalas HTTP 403 Forbidden.
+- **Strict Limit Capping**: `limit` di `/api/tracks`, `/api/albums`, dan `/api/artists` dibatasi maksimal 30 item per request, supaya datanya tidak bisa diambil sekaligus.
+- **Instant Cached Image Display (`TrackCard.svelte`)**: Action `checkComplete` mengecek `img.complete`, jadi cover yang sudah di-cache langsung tampil tanpa fade-in ulang saat scroll.
+- **Optimized Infinite Scroll (`tracks/+page.svelte`)**: Lagu berikutnya di-load saat sisa scroll 800px (sebelumnya 4000px), dan hanya saat scroll ke bawah, jadi tidak ada request yang sia-sia.
